@@ -672,11 +672,12 @@ document.addEventListener('click', async (e) => {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = JSON.parse(await res.text());
       if (!Array.isArray(data.clients) || !data.clients.length) throw new Error('niepoprawny plik');
+      const prev = state;
       state = data;
       save();
       route = { view: 'list' };
       render();
-      reportImport(data);
+      reportImport(data, prev);
     } catch (err) {
       toast('Import nieudany: ' + err.message);
     }
@@ -693,8 +694,8 @@ document.addEventListener('click', async (e) => {
 });
 
 /* porównanie importu ze stanem obecnym — co się zmieniło (nowe wiadomości od klientów) */
-function diffImport(next) {
-  const cur = state && state.clients ? state : null;
+function diffImport(next, prevState) {
+  const cur = prevState && prevState.clients ? prevState : null;
   const seen = {};
   if (cur) cur.clients.forEach((c) => (c.messages || []).forEach((m) => { seen[c.id + '|' + m.ts + '|' + m.text] = 1; }));
   let newMsgs = 0, newClients = 0;
@@ -710,8 +711,8 @@ function diffImport(next) {
   return { newMsgs, newClients, names };
 }
 
-function reportImport(data) {
-  const d = diffImport(data);
+function reportImport(data, prevState) {
+  const d = diffImport(data, prevState);
   let msg = 'Zaimportowano ' + data.clients.length + ' klientów z Behance';
   if (d.newMsgs || d.newClients) {
     msg += ' — NOWE: ' + d.newMsgs + ' wiadomości' + (d.names ? ' (' + d.names + ')' : '') + (d.newClients ? ', ' + d.newClients + ' nowych klientów' : '');
