@@ -1,11 +1,11 @@
 'use strict';
 
-const CACHE = 'klient-hub-v10';
+const CACHE = 'klient-hub-v11';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=10',
-  './app.js?v=10',
+  './styles.css?v=11',
+  './app.js?v=11',
   './import-behance-20.json',
   './manifest.webmanifest',
   './icons/icon-192.png',
@@ -37,6 +37,34 @@ self.addEventListener('fetch', (e) => {
           return res;
         })
         .catch(() => caches.match('./index.html'));
+    })
+  );
+});
+
+/* J.A.R.V.I.S. — pings z patroula. Treść to tylko „Imię +N wiad.” — nigdy treść rozmowy. */
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { title: 'Behance', body: String((e.data && e.data.text()) || '') }; }
+  const title = d.title || 'Behance';
+  e.waitUntil(
+    self.registration.showNotification(title, {
+      body: d.body || '',
+      tag: d.tag || 'jarvis',
+      icon: './icons/icon-192.png',
+      badge: './icons/icon-192.png',
+      requireInteraction: !!d.requireInteraction,
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if ('focus' in c) return c.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow('./');
     })
   );
 });

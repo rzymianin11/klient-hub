@@ -187,3 +187,46 @@ details summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
 }
 .draft-text.tap { cursor: pointer; }
 .draft-text.tap:active { background: #eef1f6; }
+/* ---------- J.A.R.V.I.S. ---------- */
+
+.jb-boot {
+  position: fixed; inset: 0; z-index: 60;
+  background: radial-gradient(circle at 50% 36%, #06283d 0%, #010b13 62%, #000 100%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 28px; padding: 24px;
+}
+.jb-boot[hidden] { display: none; }
+.jb-boot.jb-done { opacity: 0; transition: opacity .5s ease; pointer-events: none; }
+.jb-reactor { position: relative; width: 132px; height: 132px; flex: none; }
+.jb-core {
+  position: absolute; inset: 44px; border-radius: 50%;
+  background: radial-gradient(circle, #d9fbff 0%, #35d6ff 45%, #0077ff 100%);
+  box-shadow: 0 0 34px #35d6ff, 0 0 90px rgba(0, 119, 255, .55);
+  animation: jbPulse 1.6s ease-in-out infinite;
+}
+.jb-ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(53, 214, 255, .7); border-top-color: transparent; animation: jbSpin 2.6s linear infinite; }
+.jb-ring2 { position: absolute; inset: 16px; border-radius: 50%; border: 2px dashed rgba(53, 214, 255, .45); animation: jbSpin 4.2s linear infinite reverse; }
+@keyframes jbSpin { to { transform: rotate(360deg); } }
+@keyframes jbPulse { 0%, 100% { transform: scale(1); opacity: .95; } 50% { transform: scale(1.12); opacity: 1; } }
+.jb-lines {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #7ee7ff; font-size: 14px; letter-spacing: .12em;
+  text-align: left; min-height: 160px; width: 100%; max-width: 420px;
+}
+.jb-line { opacity: 0; animation: jbLineIn .3s ease forwards; margin: 8px 0; text-shadow: 0 0 8px rgba(53, 214, 255, .6); }
+@keyframes jbLineIn { to { opacity: 1; } }
+.jb-final { color: #fff; font-size: 17px; font-weight: 700; text-shadow: 0 0 14px #35d6ff, 0 0 44px rgba(0, 119, 255, .8); margin-top: 16px; }
+
+/* karty wlatują po secie startowym */
+.jb-plain .jb-anim { opacity: 0; transform: translateY(16px) scale(.97); }
+.jb-plain.jb-show .jb-anim {
+  opacity: 1; transform: none;
+  transition: opacity .4s ease, transform .5s cubic-bezier(.2, .9, .3, 1.35);
+}
+.jb-plain .jb-anim:nth-of-type(2) { transition-delay: .07s; }
+.jb-plain .jb-anim:nth-of-type(3) { transition-delay: .14s; }
+.jb-plain .jb-anim:nth-of-type(4) { transition-delay: .21s; }
+.jb-plain .jb-anim:nth-of-type(5) { transition-delay: .28s; }
+.jb-plain .jb-anim:nth-of-type(6) { transition-delay: .35s; }
+.jb-plain .jb-anim:nth-of-type(7) { transition-delay: .42s; }
+.jb-plain .jb-anim:nth-of-type(8) { transition-delay: .49s; }

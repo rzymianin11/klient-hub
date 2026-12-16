@@ -1,0 +1,13 @@
+{
+  "name": "jarvis-patrol",
+  "version": "1.0.0",
+  "private": true,
+  "description": "J.A.R.V.I.S. — 24/7 patrol skrzynki Behance (GitHub Actions cron + web push)",
+  "main": "patrol.js",
+  "scripts": {
+    "patrol": "node patrol.js"
+  },
+  "dependencies": {
+    "web-push": "^3.6.7"
+  }
+}

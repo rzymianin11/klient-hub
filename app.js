@@ -59,6 +59,8 @@ function load() {
       s.drafts = s.drafts || [];
       s.aiStatus = s.aiStatus || null;
       s.lastDigestPing = s.lastDigestPing || null;
+      s.jarvis = s.jarvis || {};
+      s.jarvisHealth = s.jarvisHealth || null;
       return s;
     }
   } catch (e) { /* uszkodzone dane — startujemy od nowa */ }
@@ -654,6 +656,7 @@ function render() {
   renderNav();
   const view = $('#view');
   const title = $('#app-title');
+  view.classList.remove('jb-plain', 'jb-show');
   if (route.view === 'list') {
     title.textContent = 'Klient Hub';
     view.innerHTML = renderList();
@@ -688,6 +691,12 @@ function render() {
   } else if (route.view === 'digest') {
     title.textContent = 'Dzisiaj';
     view.innerHTML = renderDigest();
+  } else if (route.view === 'jarvis') {
+    title.textContent = 'J.A.R.V.I.S.';
+    view.classList.add('jb-plain');
+    view.innerHTML = renderJarvis();
+    runJarvisBoot();
+    if (!state.jarvisHealth || Date.now() - (state.jarvisHealth.checkedAt || 0) > 120000) refreshJarvisHealth();
   } else {
     title.textContent = 'Ustawienia';
     view.innerHTML = renderSettings();
@@ -724,6 +733,163 @@ function sysNotify(title, body) {
   try { new Notification(title, { body: String(body || '').slice(0, 180), icon: 'icons/icon-192.png' }); } catch (e) { /* np. brak uprawnień w danym przeglądarce */ }
 }
 
+/* ---------- J.A.R.V.I.S. ---------- */
+
+const VAPID_PUBLIC_KEY = 'BN2NbUd6KBHotjnx0jymKCGXUhHCAJsymymgEroPPsC9bbnTzTJokFSdzRVvtRx61xqmUCoqpWKLpqlbxY';
+const JARVIS_STATE_URL = 'https://raw.githubusercontent.com/rzymianin11/klient-hub/main/state/jarvis.json';
+
+function urlBase64ToU8Array(str) {
+  const pad = '='.repeat((4 - (str.length % 4)) % 4);
+  const b64 = (str + pad).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(b64);
+  const arr = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+  return arr;
+}
+
+function jarvisIsStandalone() {
+  try { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; }
+}
+
+function jarvisHealthHtml() {
+  const h = state.jarvisHealth;
+  if (!h) return '<div class="banner">⏳ Sprawdzam status robota…</div>';
+  if (h.error) return '<div class="banner bad">Nie udało się pobrać statusu robota (nie ma łącza?).<br><button class="btn" data-act="jarvis-recheck">🔄 Spróbuj ponownie</button></div>';
+  if (h.broken) {
+    return '<div class="banner bad">🔴 <b>Robot potrzebuje naprawy</b> (' + esc(h.brokenReason || 'nieznany powód') + ').<br>Napisz na czacie: <b>napraw cookie</b> — resztę przejmę.</div>';
+  }
+  const when = h.lastGoodAt ? fmtTime(Date.parse(h.lastGoodAt) || Date.now()) : '—';
+  return '<div class="banner ok">🟢 <b>Robot patroluje.</b><br>Ostatni sprawny patrol: ' + when + ' · ' + h.threads + ' wątków w bazie.<br><button class="btn" data-act="jarvis-recheck">🔄 Odśwież status</button></div>';
+}
+
+function refreshJarvisHealth() {
+  fetch(JARVIS_STATE_URL + '?t=' + Date.now(), { cache: 'no-store' })
+    .then((r) => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+    .then((j) => {
+      state.jarvisHealth = {
+        broken: !!j.broken,
+        brokenReason: j.brokenReason || '',
+        lastGoodAt: j.lastGoodAt || null,
+        threads: j.threads ? Object.keys(j.threads).length : 0,
+        checkedAt: Date.now(),
+      };
+    })
+    .catch(() => { state.jarvisHealth = { error: true, checkedAt: Date.now() }; })
+    .then(() => {
+      if (route.view !== 'jarvis') return;
+      const box = $('#jb-health');
+      if (box) box.innerHTML = jarvisHealthHtml();
+    });
+}
+
+function renderJarvis() {
+  const j = state.jarvis || {};
+  let pair;
+  if (!j.pushOn) {
+    pair =
+      '<div class="card jb-card jb-anim"><h3>🔔 Pings na telefon</h3>' +
+      '<p class="hint">Robot działa 24/7 na GitHubie (za darmo) i co ~15 min sprawdza Twoją skrzynkę Behance. Gdy klient napisze — dostajesz ping: <b>„Imię +2 wiad.”</b> Treść wiadomości nigdy nie opuszcza telefonu — w pingach jest tylko imię i licznik.</p>' +
+      (!jarvisIsStandalone() ? '<div class="banner warn">Na iPhonie push działa tylko z apką na ekranie home: <b>Udostępnij → Dodaj do ekranu Home</b>, potem otwórz apkę stamtąd. Wymagany iOS 16.4+.</div>' : '') +
+      '<button class="btn btn-primary" data-act="jarvis-enable">Włącz pings i sparuj</button>' +
+      '<p class="hint" style="margin-bottom:0">Po włączeniu kod skopiuje się sam — wklej go na czacie, a robot dokończy konfigurację.</p></div>';
+  } else {
+    pair =
+      '<div class="card jb-card jb-anim"><h3>✅ Sparowane</h3>' +
+      '<p class="hint">Pings aktywne od ' + fmtTime(j.pairedAt || Date.now()) + '. Jeśli pingi przestają przychodzić — skopiuj kod i wklej na czacie, robot odnowi subskrypcję.</p>' +
+      '<button class="btn" data-act="jarvis-copy">📋 Kopiuj kod ponownie</button></div>';
+  }
+  return (
+    '<div id="jb-boot" class="jb-boot" hidden>' +
+      '<div class="jb-reactor"><div class="jb-ring"></div><div class="jb-ring2"></div><div class="jb-core"></div></div>' +
+      '<div class="jb-lines"></div>' +
+    '</div>' +
+    '<div class="section-title jb-sec jb-anim">Status robota</div>' +
+    '<div id="jb-health" class="jb-anim">' + jarvisHealthHtml() + '</div>' +
+    '<div class="section-title jb-sec jb-anim">Połączenie z telefonem</div>' +
+    pair +
+    '<div class="section-title jb-sec jb-anim">Zasady J.A.R.V.I.S.</div>' +
+    '<div class="card jb-card jb-anim"><p class="hint" style="margin:0">🤖 Robot tylko <b>pinguje</b>. Nigdy nie wysyła odpowiedzi — każdy draft zatwierdzasz sam na Drafty.<br>🔒 Nie zna treści wiadomości — widzi tylko liczniki i id wątków.<br>🛠 Jak coś się zepsuje (np. wygasła sesja) — zamiast milczeć, wysyła Ci instrukcję naprawy.</p></div>' +
+    '<div class="jb-anim" style="text-align:center;margin:18px 0 6px"><button class="btn" data-act="jarvis-replay">🎬 Odtwórz sekwencję startową</button></div>'
+  );
+}
+
+let jbBootTimers = [];
+function jbClearTimers() { jbBootTimers.forEach(clearTimeout); jbBootTimers = []; }
+
+function runJarvisBoot() {
+  jbClearTimers();
+  const overlay = $('#jb-boot');
+  const linesEl = overlay ? $('.jb-lines', overlay) : null;
+  const view = $('#view');
+  if (!overlay || !linesEl || !view) return;
+  const full = !sessionStorage.getItem('jbBooted');
+  const j = state.jarvis || {};
+  const lines = [
+    'SIEĆ: ONLINE',
+    'PATROL: AKTYWNY · co 15 min',
+    'POWIADOMIENIA: ' + (j.pushOn ? 'SPAROWANE ✓' : 'OCZEKIWANIE NA PARĘ'),
+    'TREŚCI KLIENTÓW: ZASZYFROWANE W TELEFONIE',
+    'J.A.R.V.I.S. ONLINE',
+  ];
+  const step = full ? 430 : 190;
+  overlay.hidden = false;
+  overlay.classList.remove('jb-done');
+  linesEl.innerHTML = '';
+  lines.forEach((ln, ix) => {
+    jbBootTimers.push(setTimeout(() => {
+      const d = document.createElement('div');
+      d.className = 'jb-line' + (ix === lines.length - 1 ? ' jb-final' : '');
+      d.textContent = '▸ ' + ln;
+      linesEl.appendChild(d);
+      if (ix === lines.length - 1) {
+        jbBootTimers.push(setTimeout(() => {
+          overlay.classList.add('jb-done');
+          sessionStorage.setItem('jbBooted', '1');
+          jbBootTimers.push(setTimeout(() => {
+            overlay.hidden = true;
+            view.classList.add('jb-show');
+          }, full ? 600 : 240));
+        }, full ? 750 : 280));
+      }
+    }, ix * step));
+  });
+}
+
+async function jarvisEnable() {
+  const j = (state.jarvis = state.jarvis || {});
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    toast('Ta przeglądarka nie obsługuje powiadomień push');
+    return;
+  }
+  let perm = Notification.permission;
+  if (perm !== 'granted') {
+    try { perm = await Notification.requestPermission(); } catch (e) { perm = 'denied'; }
+  }
+  if (perm !== 'granted') {
+    toast('Powiadomienia zablokowane — włącz je w ustawieniach IPA');
+    render();
+    return;
+  }
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToU8Array(VAPID_PUBLIC_KEY),
+    });
+    j.sub = JSON.stringify(sub.toJSON());
+    j.pushOn = true;
+    j.pairedAt = Date.now();
+    save();
+    const okc = await copyText(j.sub);
+    toast(okc ? '✅ Kod skopiowany! Wklej go teraz na czacie.' : 'Zapisano — skopiuj kod przyciskiem i wklej na czacie');
+    render();
+  } catch (e) {
+    const msg = String((e && e.message) || e);
+    if (/ios|unsupported|registration/i.test(msg)) toast('Push wymaga iOS 16.4+ i apki dodanej na ekran home');
+    else toast('Nie udało się włączyć push: ' + msg.slice(0, 80));
+  }
+}
+
 /* ---------- delegacja zdarzeń ---------- */
 
 document.addEventListener('click', async (e) => {
@@ -734,6 +900,13 @@ document.addEventListener('click', async (e) => {
   const draft = state.drafts.find((d) => d.id === id);
 
   if (act === 'go') { route = { view: el.dataset.view }; render(); }
+  else if (act === 'jarvis-enable') { jarvisEnable(); }
+  else if (act === 'jarvis-copy') {
+    const jj = state.jarvis || {};
+    if (jj.sub) copyText(jj.sub).then((ok) => toast(ok ? 'Kod skopiowany — wklej na czacie' : 'Nie udało się skopiować — spróbuj jeszcze raz'));
+  }
+  else if (act === 'jarvis-replay') { sessionStorage.removeItem('jbBooted'); runJarvisBoot(); }
+  else if (act === 'jarvis-recheck') { toast('Sprawdzam status…'); refreshJarvisHealth(); }
   else if (act === 'open-client') { route = { view: 'client', id }; render(); }
   else if (act === 'set-status') { const c = client(id); if (c) { c.status = el.dataset.status; save(); render(); } }
   else if (act === 'gen-draft') { const c = client(id); if (c) generateDraft(c); }
