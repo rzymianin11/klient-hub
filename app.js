@@ -156,24 +156,44 @@ function templateDraft(c, lang) {
   return (t[lang] || t.EN).replace('{name}', c.name.split(' ')[0]);
 }
 
+const SYSTEM_PROMPT = 'You are a freelance designer and web developer replying to client chats on Behance. Write ONE short, natural, human reply in {LANG}. Casual-professional tone, contractions allowed, no bullet lists, no corporate filler, max ~90 words. End with one question when it moves the deal forward.';
+
 async function aiDraft(c, lang) {
   const s = state.settings;
   const log = c.messages.slice(-12).map((m) => (m.from === 'client' ? c.name + ':' : 'Ty:') + ' ' + m.text).join('\n');
-  const res = await fetch(s.endpoint.replace(/\/$/, '') + '/chat/completions', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.apiKey },
-    body: JSON.stringify({
-      model: s.model,
-      temperature: 0.7,
-      messages: [
-        { role: 'system', content: 'You are a freelance designer and web developer replying to client chats on Behance. Write ONE short, natural, human reply in ' + (lang === 'PL' ? 'Polish' : 'English') + '. Casual-professional tone, contractions allowed, no bullet lists, no corporate filler, max ~90 words. End with one question when it moves the deal forward.' },
-        { role: 'user', content: 'Client status: ' + c.status + '\nConversation:\n' + log + '\n\nWrite the reply:' },
-      ],
-    }),
-  });
+  const system = SYSTEM_PROMPT.replace('{LANG}', lang === 'PL' ? 'Polish' : 'English');
+  const userContent = 'Client status: ' + c.status + '\nConversation:\n' + log + '\n\nWrite the reply:';
+  const base = s.endpoint.replace(/\/$/, '');
+  const isAnthropic = /anthropic\.com/.test(base);
+
+  const res = isAnthropic
+    ? await fetch(base + '/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': s.apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true',
+        },
+        body: JSON.stringify({ model: s.model, max_tokens: 400, system, messages: [{ role: 'user', content: userContent }] }),
+      })
+    : await fetch(base + '/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.apiKey },
+        body: JSON.stringify({
+          model: s.model,
+          temperature: 0.7,
+          messages: [
+            { role: 'system', content: system },
+            { role: 'user', content: userContent },
+          ],
+        }),
+      });
   if (!res.ok) throw new Error('HTTP ' + res.status);
   const data = await res.json();
-  const text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+  const text = isAnthropic
+    ? data && data.content && data.content[0] && data.content[0].text
+    : data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
   if (!text) throw new Error('pusta odpowiedź API');
   return text.trim();
 }
@@ -199,14 +219,13 @@ async function generateDraft(c) {
 
 /* ---------- akcje na draftach ---------- */
 
-let editingDraftId = null;
-
 async function approveDraft(d) {
   const c = client(d.clientId);
   const ok = await copyText(d.text);
   d.status = 'sent';
   d.sentAt = Date.now();
   if (c) c.messages.push({ id: uid(), from: 'me', text: d.text, ts: Date.now() });
+  closeModal();
   save();
   render();
   toast(ok ? 'Zatwierdzone i skopiowane — wklej w rozmowie' : 'Zatwierdzone (schowek zablokowany)');
@@ -214,6 +233,7 @@ async function approveDraft(d) {
 
 function rejectDraft(d) {
   d.status = 'rejected';
+  closeModal();
   save();
   render();
   toast('Draft odrzucony');
@@ -231,6 +251,24 @@ function closeModal() {
   const m = $('#modal');
   m.hidden = true;
   m.innerHTML = '';
+}
+
+function previewDraftModal(d) {
+  const c = client(d.clientId);
+  const name = c ? c.name : '(usunięty klient)';
+  const lastClient = c ? c.messages.filter((m) => m.from === 'client').slice(-1)[0] : null;
+  showModal(
+    '<h2>Draft — podejrzyj przed wysłaniem</h2>' +
+    '<div class="row spread" style="margin-bottom:8px"><span class="name">' + esc(name) + '</span>' +
+    '<span class="chip ' + d.source + '">' + (d.source === 'ai' ? 'AI' : 'szablon') + '</span></div>' +
+    (lastClient ? '<div class="hint">Ostatnia wiadomość od klienta:</div><div class="draft-text">' + esc(lastClient.text) + '</div>' : '') +
+    '<label class="field" style="margin-top:10px">Treść odpowiedzi (możesz edytować)<textarea id="preview-area" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;min-height:150px">' + esc(d.text) + '</textarea></label>' +
+    '<div class="row wrap" style="gap:6px;margin-top:10px">' +
+    '<button class="btn-primary grow" data-act="approve">✓ Zatwierdź i kopiuj</button>' +
+    '<button class="btn-danger grow" data-act="reject">✕ Odrzuć</button>' +
+    '<button class="btn-ghost grow" data-act="close-modal">Anuluj</button>' +
+    '</div>'
+  );
 }
 
 function addClientModal() {
@@ -370,26 +408,14 @@ function renderClient(id) {
 function draftCard(d) {
   const c = client(d.clientId);
   const name = c ? c.name : '(usunięty klient)';
-  if (editingDraftId === d.id) {
-    return (
-      '<div class="card" data-id="' + d.id + '">' +
-      '<div class="row spread"><span class="name">' + esc(name) + '</span><span class="chip ' + d.status + '">' + d.status + '</span></div>' +
-      '<textarea id="edit-area" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;min-height:110px;margin-top:8px">' + esc(d.text) + '</textarea>' +
-      '<div class="row" style="margin-top:8px">' +
-      '<button class="btn-ghost grow" data-act="cancel-edit">Anuluj</button>' +
-      '<button class="btn-primary grow" data-act="save-edit" data-id="' + d.id + '">Zapisz</button></div>' +
-      '</div>'
-    );
-  }
   return (
     '<div class="card" data-id="' + d.id + '">' +
     '<div class="row spread"><span class="name">' + esc(name) + '</span>' +
     '<span class="row" style="gap:6px"><span class="chip ' + d.source + '">' + (d.source === 'ai' ? 'AI' : 'szablon') + '</span>' +
     '<span class="time">' + fmtTime(d.createdAt) + '</span></span></div>' +
-    '<div class="draft-text">' + esc(d.text) + '</div>' +
+    '<div class="draft-text tap" data-act="preview-draft" data-id="' + d.id + '">' + esc(d.text) + '</div>' +
     '<div class="row wrap" style="gap:6px">' +
-    '<button class="btn-primary grow" data-act="approve" data-id="' + d.id + '">✓ Zatwierdź i kopiuj</button>' +
-    '<button data-act="edit-draft" data-id="' + d.id + '">Edytuj</button>' +
+    '<button class="btn-primary grow" data-act="preview-draft" data-id="' + d.id + '">👁 Podejrzyj przed wysłaniem</button>' +
     '<button class="btn-danger" data-act="reject" data-id="' + d.id + '">✕</button>' +
     '</div></div>'
   );
@@ -401,7 +427,7 @@ function renderDrafts() {
   let html = '<div class="section-title">Do zatwierdzenia (' + pending.length + ')</div>';
   html += pending.length
     ? pending.map(draftCard).join('')
-    : '<div class="card hint">Pusto. Wygeneruj draft w rozmowie klienta (✨ Draft odpowiedzi), a tutaj zatwierdzisz jednym tapem — treść skopiuje się do schowka, gotowa do wklejenia.</div>';
+    : '<div class="card hint">Pusto. Wygeneruj draft w rozmowie klienta (✨ Draft odpowiedzi), a tutaj podejrzyj go przed zatwierdzeniem — treść skopiuje się do schowka, gotowa do wklejenia.</div>';
   if (history.length) {
     html += '<details><summary>Historia (' + history.length + ')</summary>' +
       history.map((d) => {
@@ -420,7 +446,7 @@ function renderSettings() {
   return (
     '<div class="section-title">Drafty AI (opcjonalnie)</div>' +
     '<form class="card" id="f-settings">' +
-    '<p class="hint" style="margin-top:0">Bez klucza apka używa wbudowanych szablonów. Z kluczem (dowolny compatible z OpenAI) drafty pisze model.</p>' +
+    '<p class="hint" style="margin-top:0">Bez klucza apka używa wbudowanych szablonów. Z kluczem drafty pisze model — działa z Anthropic (endpoint <b>https://api.anthropic.com/v1</b>, np. model <b>claude-sonnet-4-5</b>) i z dowolnym innym compatible z OpenAI.</p>' +
     '<label class="field">API key<input name="apiKey" type="password" value="' + esc(s.apiKey) + '" placeholder="sk-…" autocomplete="off"></label>' +
     '<label class="field">Endpoint<input name="endpoint" value="' + esc(s.endpoint) + '"></label>' +
     '<label class="field">Model<input name="model" value="' + esc(s.model) + '"></label>' +
@@ -526,8 +552,8 @@ document.addEventListener('click', async (e) => {
   const id = el.dataset.id;
   const draft = state.drafts.find((d) => d.id === id);
 
-  if (act === 'go') { route = { view: el.dataset.view }; editingDraftId = null; render(); }
-  else if (act === 'open-client') { route = { view: 'client', id }; editingDraftId = null; render(); }
+  if (act === 'go') { route = { view: el.dataset.view }; render(); }
+  else if (act === 'open-client') { route = { view: 'client', id }; render(); }
   else if (act === 'set-status') { const c = client(id); if (c) { c.status = el.dataset.status; save(); render(); } }
   else if (act === 'gen-draft') { const c = client(id); if (c) generateDraft(c); }
   else if (act === 'delete-client') {
@@ -540,16 +566,15 @@ document.addEventListener('click', async (e) => {
       render();
     }
   }
-  else if (act === 'approve') { if (draft) approveDraft(draft); }
-  else if (act === 'reject') { if (draft) rejectDraft(draft); }
-  else if (act === 'edit-draft') { editingDraftId = id; render(); }
-  else if (act === 'cancel-edit') { editingDraftId = null; render(); }
-  else if (act === 'save-edit') {
-    const area = $('#edit-area');
-    if (draft && area && area.value.trim()) { draft.text = area.value.trim(); save(); }
-    editingDraftId = null;
-    render();
+  else if (act === 'preview-draft') { if (draft) previewDraftModal(draft); }
+  else if (act === 'approve') {
+    if (draft) {
+      const area = $('#preview-area');
+      if (area && area.value.trim()) { draft.text = area.value.trim(); save(); }
+      approveDraft(draft);
+    }
   }
+  else if (act === 'reject') { if (draft) rejectDraft(draft); }
   else if (act === 'add-client') { addClientModal(); }
   else if (act === 'close-modal') { closeModal(); }
   else if (act === 'notify') {
