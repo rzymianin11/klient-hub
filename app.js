@@ -57,6 +57,7 @@ function load() {
     if (s && Array.isArray(s.clients)) {
       s.settings = Object.assign({ apiKey: '', endpoint: 'https://api.openai.com/v1', model: 'gpt-4o-mini', draftLang: 'EN' }, s.settings);
       s.drafts = s.drafts || [];
+      s.aiStatus = s.aiStatus || null;
       return s;
     }
   } catch (e) { /* uszkodzone dane — startujemy od nowa */ }
@@ -100,12 +101,12 @@ function pendingCount() {
 }
 
 let toastTimer = null;
-function toast(msg) {
+function toast(msg, ms) {
   const el = $('#toast');
   el.textContent = msg;
   el.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.hidden = true; }, 3200);
+  toastTimer = setTimeout(() => { el.hidden = true; }, ms || 3200);
 }
 
 async function copyText(text) {
@@ -202,19 +203,76 @@ async function generateDraft(c) {
   const lang = state.settings.draftLang || 'EN';
   let text = null;
   let source = 'template';
+  let failMsg = null;
   if (state.settings.apiKey) {
     try {
       text = await aiDraft(c, lang);
       source = 'ai';
+      state.aiStatus = { ok: true, model: state.settings.model, ts: Date.now() };
     } catch (e) {
-      toast('AI nie odpowiada (' + e.message + ') — używam szablonu');
+      failMsg = e.message;
+      state.aiStatus = { ok: false, message: e.message, ts: Date.now() };
     }
   }
   if (!text) text = templateDraft(c, lang);
   state.drafts.unshift({ id: uid(), clientId: c.id, text, source, status: 'pending', createdAt: Date.now() });
   save();
   render();
-  toast('Draft gotowy — zatwierdź w zakładce Drafty');
+  if (failMsg) {
+    toast('🔴 AI nie odpowiada (' + failMsg + ') — draft z szablonu. Szczegóły w zakładce Drafty.', 8000);
+  } else if (source === 'ai') {
+    toast('✨ Draft AI gotowy — podejrzyj przed zatwierdzeniem');
+  } else {
+    toast('Draft gotowy — podejrzyj przed zatwierdzeniem');
+  }
+  sysNotify(
+    'Draft dla: ' + c.name,
+    failMsg
+      ? 'AI niedostępne (' + failMsg + ') — szablon czeka na zatwierdzenie'
+      : source === 'ai'
+        ? 'AI napisała odpowiedź — czeka na zatwierdzenie'
+        : 'Szablon czeka na zatwierdzenie'
+  );
+}
+
+/* ---------- status AI (żeby nie zgadywał) ---------- */
+
+function aiStatusBanner() {
+  const s = state.settings;
+  const testBtn = s.apiKey ? '<button class="btn-sm" data-act="test-ai">🔌 Testuj połączenie</button>' : '';
+  if (!s.apiKey) {
+    return '<div class="banner warn">⚠️ <span class="grow"><b>AI wyłączone</b> — brak klucza API. Drafty to generyczne szablony, nie odnoszą się do wiadomości klienta.</span><button class="btn-sm" data-act="go" data-view="settings">Dodaj klucz</button></div>';
+  }
+  const a = state.aiStatus;
+  if (a && !a.ok) {
+    return '<div class="banner bad">🔴 <span class="grow"><b>AI NIE działa</b> — ' + esc(a.message) + ' (' + fmtTime(a.ts) + '). Drafty są z szablonu. Sprawdź endpoint, model i klucz.</span><button class="btn-sm" data-act="go" data-view="settings">Ustawienia</button>' + testBtn + '</div>';
+  }
+  if (a && a.ok) {
+    return '<div class="banner ok">🟢 <span class="grow"><b>AI działa</b> — model ' + esc(a.model || s.model) + ', sprawdzone ' + fmtTime(a.ts) + '</span>' + testBtn + '</div>';
+  }
+  return '<div class="banner">🤖 <span class="grow"><b>AI włączone</b> (model ' + esc(s.model) + ') — status nieprzetestowany. Kliknij test, żeby sprawdzić.</span>' + testBtn + '</div>';
+}
+
+async function testAI(btn) {
+  const s = state.settings;
+  if (!s.apiKey) { toast('Brak klucza API — najpierw dodaj go w ustawieniach'); return; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Testuję…'; }
+  const fake = {
+    name: 'Test',
+    status: 'new',
+    messages: [{ from: 'client', text: 'Hi, are you available for a small branding project?', ts: Date.now() }],
+  };
+  try {
+    await aiDraft(fake, s.draftLang || 'EN');
+    state.aiStatus = { ok: true, model: s.model, ts: Date.now() };
+    save();
+    toast('🟢 AI działa — model poprawnie odpowiedział.', 5000);
+  } catch (e) {
+    state.aiStatus = { ok: false, message: e.message, ts: Date.now() };
+    save();
+    toast('🔴 AI nie działa: ' + e.message + '. Sprawdź endpoint / model / klucz.', 8000);
+  }
+  render();
 }
 
 /* ---------- akcje na draftach ---------- */
@@ -262,6 +320,11 @@ function previewDraftModal(d) {
     '<div class="row spread" style="margin-bottom:8px"><span class="name">' + esc(name) + '</span>' +
     '<span class="chip ' + d.source + '">' + (d.source === 'ai' ? 'AI' : 'szablon') + '</span></div>' +
     (lastClient ? '<div class="hint">Ostatnia wiadomość od klienta:</div><div class="draft-text">' + esc(lastClient.text) + '</div>' : '') +
+    (d.source !== 'ai'
+      ? '<div class="banner warn" style="margin-top:10px">📋 <span><b>To szablon</b>' +
+        (state.aiStatus && !state.aiStatus.ok ? ' — AI nie odpowiedziało (' + esc(state.aiStatus.message) + ')' : '') +
+        ', a nie odpowiedź na wiadomość klienta. Popraw poniżej albo wygeneruj nowy draft w rozmowie.</span></div>'
+      : '') +
     '<label class="field" style="margin-top:10px">Treść odpowiedzi (możesz edytować)<textarea id="preview-area" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;min-height:150px">' + esc(d.text) + '</textarea></label>' +
     '<button class="btn-primary btn-block" data-act="approve" style="margin-top:10px">✓ Zatwierdź i kopiuj</button>' +
     '<div class="row" style="gap:6px;margin-top:6px">' +
@@ -372,6 +435,7 @@ function renderClient(id) {
     '<div class="seg">' + STATUSES.map((s) =>
       '<button data-act="set-status" data-id="' + c.id + '" data-status="' + s[0] + '" class="' + (c.status === s[0] ? 'on ' + s[0] : '') + '">' + s[1] + '</button>'
     ).join('') + '</div>' +
+    ((!state.settings.apiKey || (state.aiStatus && !state.aiStatus.ok)) ? aiStatusBanner() : '') +
     '<button class="btn-primary btn-block" data-act="gen-draft" data-id="' + c.id + '">✨ Draft odpowiedzi</button>' +
     (pend.length ? '<div class="hint" style="margin-top:8px">' + pend.length + ' draft(ów) czeka w zakładce Drafty</div>' : '') +
     '</div>' +
@@ -424,7 +488,7 @@ function draftCard(d) {
 function renderDrafts() {
   const pending = state.drafts.filter((d) => d.status === 'pending');
   const history = state.drafts.filter((d) => d.status !== 'pending');
-  let html = '<div class="section-title">Do zatwierdzenia (' + pending.length + ')</div>';
+  let html = aiStatusBanner() + '<div class="section-title">Do zatwierdzenia (' + pending.length + ')</div>';
   html += pending.length
     ? pending.map(draftCard).join('')
     : '<div class="card hint">Pusto. Wygeneruj draft w rozmowie klienta (✨ Draft odpowiedzi), a tutaj podejrzyj go przed zatwierdzeniem — treść skopiuje się do schowka, gotowa do wklejenia.</div>';
@@ -445,6 +509,7 @@ function renderSettings() {
   const s = state.settings;
   return (
     '<div class="section-title">Drafty AI (opcjonalnie)</div>' +
+    aiStatusBanner() +
     '<form class="card" id="f-settings">' +
     '<p class="hint" style="margin-top:0">Bez klucza apka używa wbudowanych szablonów. Z kluczem drafty pisze model — działa z Anthropic (endpoint <b>https://api.anthropic.com/v1</b>, np. model <b>claude-sonnet-4-5</b>) i z dowolnym innym compatible z OpenAI.</p>' +
     '<label class="field">API key<input name="apiKey" type="password" value="' + esc(s.apiKey) + '" placeholder="sk-…" autocomplete="off"></label>' +
@@ -458,8 +523,11 @@ function renderSettings() {
 
     '<div class="section-title">Powiadomienia</div>' +
     '<div class="card">' +
-    '<p class="hint" style="margin-top:0">Ping z nową wiadomością od klienta (działa, gdy karta z apką jest otwarta na telefonie/kompie).</p>' +
-    '<button class="btn-block" data-act="notify">Włącz powiadomienia</button>' +
+    (typeof Notification !== 'undefined' && Notification.permission === 'granted'
+      ? '<p class="hint" style="margin-top:0">🟢 <b>Powiadomienia włączone.</b> Dostaniesz ping gdy: coś dopiszesz w rozmowie, wygenerujesz draft albo zaimportujesz skrzynkę z nowymi wiadomościami.</p>'
+      : '<p class="hint" style="margin-top:0">Ping z nową wiadomością od klienta (działa, gdy karta z apką jest otwarta na telefonie/kompie).</p>' +
+        '<button class="btn-block" data-act="notify">Włącz powiadomienia</button>') +
+    '<div class="hint" style="margin-top:8px;margin-bottom:0">Uwaga: apka nie ma serwera, więc nie sprawdzi sama, czy klient napisał na Behance — ale przy każdym imporcie skrzynki pokaże i wysyła ping, co nowego jest.</div>' +
     '</div>' +
 
     '<div class="section-title">Dane</div>' +
@@ -530,17 +598,23 @@ function render() {
 }
 
 function s_setting(f) {
+  const prev = { apiKey: state.settings.apiKey, endpoint: state.settings.endpoint, model: state.settings.model };
   state.settings.apiKey = (f.get('apiKey') || '').trim();
   state.settings.endpoint = (f.get('endpoint') || '').trim() || 'https://api.openai.com/v1';
   state.settings.model = (f.get('model') || '').trim() || 'gpt-4o-mini';
   state.settings.draftLang = f.get('draftLang') || 'EN';
+  if (prev.apiKey !== state.settings.apiKey || prev.endpoint !== state.settings.endpoint || prev.model !== state.settings.model) {
+    state.aiStatus = null; // nowe dane logowania — status do przetestowania
+  }
 }
 
 function notify(name, text) {
-  if (Notification.permission !== 'granted') return;
-  try {
-    new Notification('Nowa wiadomość: ' + name, { body: text.slice(0, 140), icon: 'icons/icon-192.png' });
-  } catch (e) { /* np. brak uprawnień w danym przeglądarce */ }
+  sysNotify('Nowa wiadomość: ' + name, text);
+}
+
+function sysNotify(title, body) {
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+  try { new Notification(title, { body: String(body || '').slice(0, 180), icon: 'icons/icon-192.png' }); } catch (e) { /* np. brak uprawnień w danym przeglądarce */ }
 }
 
 /* ---------- delegacja zdarzeń ---------- */
@@ -579,8 +653,10 @@ document.addEventListener('click', async (e) => {
   else if (act === 'close-modal') { closeModal(); }
   else if (act === 'notify') {
     const p = await Notification.requestPermission();
-    toast(p === 'granted' ? 'Powiadomienia włączone' : 'Przeglądarka odmieniła uprawnienia');
+    toast(p === 'granted' ? 'Powiadomienia włączone' : 'Przeglądarka odmówiła uprawnień');
+    render();
   }
+  else if (act === 'test-ai') { testAI(el); }
   else if (act === 'export') {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -600,7 +676,7 @@ document.addEventListener('click', async (e) => {
       save();
       route = { view: 'list' };
       render();
-      toast('Zaimportowano ' + data.clients.length + ' klientów z Behance');
+      reportImport(data);
     } catch (err) {
       toast('Import nieudany: ' + err.message);
     }
@@ -616,6 +692,36 @@ document.addEventListener('click', async (e) => {
   }
 });
 
+/* porównanie importu ze stanem obecnym — co się zmieniło (nowe wiadomości od klientów) */
+function diffImport(next) {
+  const cur = state && state.clients ? state : null;
+  const seen = {};
+  if (cur) cur.clients.forEach((c) => (c.messages || []).forEach((m) => { seen[c.id + '|' + m.ts + '|' + m.text] = 1; }));
+  let newMsgs = 0, newClients = 0;
+  const who = {};
+  (next.clients || []).forEach((c) => {
+    const known = cur && cur.clients.some((x) => x.id === c.id);
+    if (!known) newClients++;
+    (c.messages || []).forEach((m) => {
+      if (!seen[c.id + '|' + m.ts + '|' + m.text]) { newMsgs++; who[c.name] = (who[c.name] || 0) + 1; }
+    });
+  });
+  const names = Object.keys(who).slice(0, 3).map((n) => n + (who[n] > 1 ? ' +' + (who[n] - 1) : '')).join(', ');
+  return { newMsgs, newClients, names };
+}
+
+function reportImport(data) {
+  const d = diffImport(data);
+  let msg = 'Zaimportowano ' + data.clients.length + ' klientów z Behance';
+  if (d.newMsgs || d.newClients) {
+    msg += ' — NOWE: ' + d.newMsgs + ' wiadomości' + (d.names ? ' (' + d.names + ')' : '') + (d.newClients ? ', ' + d.newClients + ' nowych klientów' : '');
+    sysNotify('Behance: nowe wiadomości', msg);
+  } else {
+    msg += ' — bez zmian od ostatniego importu';
+  }
+  toast(msg, 6000);
+}
+
 $('#import-file').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   if (!file) return;
@@ -626,7 +732,7 @@ $('#import-file').addEventListener('change', async (e) => {
     save();
     route = { view: 'list' };
     render();
-    toast('Zaimportowano');
+    toast('Zaimportowano', 6000);
   } catch (err) {
     toast('Import nieudany: ' + err.message);
   } finally {

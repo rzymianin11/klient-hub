@@ -87,6 +87,15 @@ button:active { transform: scale(.98); }
 .btn-block { width: 100%; }
 .btn-sm { padding: 6px 10px; font-size: 13px; }
 
+.banner {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: 10px 12px; margin-bottom: 12px; font-size: 14px; line-height: 1.4;
+}
+.banner.warn { background: #fff7e6; border-color: #f2d391; }
+.banner.ok { background: #e9f9ee; border-color: #a9dfbb; }
+.banner.bad { background: #fdecec; border-color: #f2b1b1; }
+
 #nav {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 6;
   display: flex; justify-content: center; gap: 4px;
