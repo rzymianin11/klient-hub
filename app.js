@@ -263,10 +263,10 @@ function previewDraftModal(d) {
     '<span class="chip ' + d.source + '">' + (d.source === 'ai' ? 'AI' : 'szablon') + '</span></div>' +
     (lastClient ? '<div class="hint">Ostatnia wiadomość od klienta:</div><div class="draft-text">' + esc(lastClient.text) + '</div>' : '') +
     '<label class="field" style="margin-top:10px">Treść odpowiedzi (możesz edytować)<textarea id="preview-area" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;min-height:150px">' + esc(d.text) + '</textarea></label>' +
-    '<div class="row wrap" style="gap:6px;margin-top:10px">' +
-    '<button class="btn-primary grow" data-act="approve">✓ Zatwierdź i kopiuj</button>' +
+    '<button class="btn-primary btn-block" data-act="approve" style="margin-top:10px">✓ Zatwierdź i kopiuj</button>' +
+    '<div class="row" style="gap:6px;margin-top:6px">' +
     '<button class="btn-danger grow" data-act="reject">✕ Odrzuć</button>' +
-    '<button class="btn-ghost grow" data-act="close-modal">Anuluj</button>' +
+    '<button class="grow" data-act="close-modal">Anuluj</button>' +
     '</div>'
   );
 }
