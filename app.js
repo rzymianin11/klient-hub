@@ -1,0 +1,631 @@
+'use strict';
+
+/* ---------- stan i persystencja ---------- */
+
+const LS_KEY = 'klientHub.v1';
+const STATUSES = [
+  ['new', 'Nowy'],
+  ['replied', 'Odpowiedziany'],
+  ['negotiating', 'Negocjacje'],
+  ['won', 'Wygrany'],
+  ['lost', 'Odrzucony'],
+];
+
+function uid() {
+  return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+}
+
+function seed() {
+  const now = Date.now();
+  const h = 3600e3;
+  return {
+    settings: { apiKey: '', endpoint: 'https://api.openai.com/v1', model: 'gpt-4o-mini', draftLang: 'EN' },
+    drafts: [
+      {
+        id: uid(),
+        clientId: 'demo-noura',
+        source: 'template',
+        status: 'pending',
+        createdAt: now,
+        text: 'Thanks Noura, this helps a lot! Both monograms work for me, I’d refine the one you like most rather than start over. I looked at the competitor too, good reference — you can definitely stand apart from them. The dark editorial look from your photos is a clear direction, I can build the whole identity around it. When are you planning to launch? Once I know that I’ll put together a scope and timeline. Or happy to call if that’s easier.',
+      },
+    ],
+    clients: [
+      {
+        id: 'demo-noura',
+        name: 'Noura G',
+        platformUrl: '',
+        status: 'negotiating',
+        createdAt: now - 26 * h,
+        notes: [{ ts: now - 20 * h, text: 'Logo AI w fazie wyboru — wysłała 2 propozycje monogramów. Konkurencja: ourmahorse.com. Styl: dark, editorial, ciepłe zdjęcia.' }],
+        messages: [
+          { id: uid(), from: 'client', ts: now - 26 * h, text: "I'm in need of a website but I have not yet seen your work on this matter it would be great to see more of your work, also I do in fact have a logo I just need the visual art" },
+          { id: uid(), from: 'client', ts: now - 26 * h + 6e4, text: 'What does your full branding package include ?' },
+          { id: uid(), from: 'me', ts: now - 25 * h, text: 'Since you already have a logo, I can build the entire visual identity around it. Could you send me your current logo and perhaps a few brands you like? Also, when are you planning to launch your brand?' },
+          { id: uid(), from: 'client', ts: now - 20 * h, text: 'Hello again, my logo is still under study because I made it with AI just for example although I will send you two of my suggestions logos.' },
+          { id: uid(), from: 'client', ts: now - 20 * h + 12e4, text: 'This is a brand that is actually in the same area of mine and a big competitor for me https://ourmahorse.com/' },
+          { id: uid(), from: 'client', ts: now - 20 * h + 24e4, text: "Here is the type of style I want to present my brand with, I hope that's clear. I didn't have any to send a lot of photos here." },
+        ],
+      },
+    ],
+  };
+}
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(LS_KEY));
+    if (s && Array.isArray(s.clients)) {
+      s.settings = Object.assign({ apiKey: '', endpoint: 'https://api.openai.com/v1', model: 'gpt-4o-mini', draftLang: 'EN' }, s.settings);
+      s.drafts = s.drafts || [];
+      return s;
+    }
+  } catch (e) { /* uszkodzone dane — startujemy od nowa */ }
+  return seed();
+}
+
+let state = load();
+function save() {
+  localStorage.setItem(LS_KEY, JSON.stringify(state));
+}
+
+/* ---------- pomocnicze ---------- */
+
+const $ = (sel, root) => (root || document).querySelector(sel);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function fmtTime(ts) {
+  const d = new Date(ts);
+  return d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+}
+
+function initials(name) {
+  return name.trim().split(/\s+/).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+}
+
+function statusLabel(key) {
+  const f = STATUSES.find((s) => s[0] === key);
+  return f ? f[1] : key;
+}
+
+function client(id) {
+  return state.clients.find((c) => c.id === id);
+}
+
+function lastMessage(c) {
+  return c.messages[c.messages.length - 1];
+}
+
+function pendingCount() {
+  return state.drafts.filter((d) => d.status === 'pending').length;
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 3200);
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+    ta.remove();
+    return ok;
+  }
+}
+
+/* ---------- drafty: szablon + AI ---------- */
+
+const TEMPLATES = {
+  new: {
+    EN: 'Hi {name}, thanks for reaching out! Could you tell me a bit more about what you need and your timeline? I’d be happy to share work examples that match your style.',
+    PL: 'Cześć {name}, dzięki za wiadomość! Napisz proszę trochę więcej, czego potrzebujesz i w jakim terminie — chętnie pokażę przykłady prac w Twoim stylu.',
+  },
+  replied: {
+    EN: 'Thanks {name}! Could you send over your current logo or a few brands you like? That way I can tailor the direction before we talk scope.',
+    PL: 'Dzięki {name}! Czy możesz wysłać obecne logo albo marki, które lubisz? Wtedy dobiorę kierunek, zanim przejdziemy do zakresu prac.',
+  },
+  negotiating: {
+    EN: 'Thanks {name} — everything is clear. I’ll put together a short scope and timeline. Do you have a launch date in mind? That decides how we phase the work.',
+    PL: 'Dzięki {name} — wszystko jasne. Przygotuję krótki zakres i harmonogram. Masz docelową datę startu? To zdecyduje o podziale prac.',
+  },
+  won: {
+    EN: 'Awesome, {name} — glad we’re working together! First step: a quick call to align on goals, or I can send a short questionnaire. Which do you prefer?',
+    PL: 'Super, {name} — cieszę się, że pracujemy razem! Pierwszy krok: krótka rozmowa albo ankieta — co wolisz?',
+  },
+  lost: {
+    EN: 'Hi {name}, just checking in one last time — if anything changes on your side, I’m here.',
+    PL: 'Cześć {name}, ostatnio checkuję — jeśli po Waszej stronie coś się zmieni, jestem.',
+  },
+};
+
+function templateDraft(c, lang) {
+  const t = TEMPLATES[c.status] || TEMPLATES.new;
+  return (t[lang] || t.EN).replace('{name}', c.name.split(' ')[0]);
+}
+
+async function aiDraft(c, lang) {
+  const s = state.settings;
+  const log = c.messages.slice(-12).map((m) => (m.from === 'client' ? c.name + ':' : 'Ty:') + ' ' + m.text).join('\n');
+  const res = await fetch(s.endpoint.replace(/\/$/, '') + '/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.apiKey },
+    body: JSON.stringify({
+      model: s.model,
+      temperature: 0.7,
+      messages: [
+        { role: 'system', content: 'You are a freelance designer and web developer replying to client chats on Behance. Write ONE short, natural, human reply in ' + (lang === 'PL' ? 'Polish' : 'English') + '. Casual-professional tone, contractions allowed, no bullet lists, no corporate filler, max ~90 words. End with one question when it moves the deal forward.' },
+        { role: 'user', content: 'Client status: ' + c.status + '\nConversation:\n' + log + '\n\nWrite the reply:' },
+      ],
+    }),
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const data = await res.json();
+  const text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+  if (!text) throw new Error('pusta odpowiedź API');
+  return text.trim();
+}
+
+async function generateDraft(c) {
+  const lang = state.settings.draftLang || 'EN';
+  let text = null;
+  let source = 'template';
+  if (state.settings.apiKey) {
+    try {
+      text = await aiDraft(c, lang);
+      source = 'ai';
+    } catch (e) {
+      toast('AI nie odpowiada (' + e.message + ') — używam szablonu');
+    }
+  }
+  if (!text) text = templateDraft(c, lang);
+  state.drafts.unshift({ id: uid(), clientId: c.id, text, source, status: 'pending', createdAt: Date.now() });
+  save();
+  render();
+  toast('Draft gotowy — zatwierdź w zakładce Drafty');
+}
+
+/* ---------- akcje na draftach ---------- */
+
+let editingDraftId = null;
+
+async function approveDraft(d) {
+  const c = client(d.clientId);
+  const ok = await copyText(d.text);
+  d.status = 'sent';
+  d.sentAt = Date.now();
+  if (c) c.messages.push({ id: uid(), from: 'me', text: d.text, ts: Date.now() });
+  save();
+  render();
+  toast(ok ? 'Zatwierdzone i skopiowane — wklej w rozmowie' : 'Zatwierdzone (schowek zablokowany)');
+}
+
+function rejectDraft(d) {
+  d.status = 'rejected';
+  save();
+  render();
+  toast('Draft odrzucony');
+}
+
+/* ---------- modal ---------- */
+
+function showModal(html) {
+  const m = $('#modal');
+  m.innerHTML = '<div class="sheet">' + html + '</div>';
+  m.hidden = false;
+  m.onclick = (e) => { if (e.target === m) closeModal(); };
+}
+function closeModal() {
+  const m = $('#modal');
+  m.hidden = true;
+  m.innerHTML = '';
+}
+
+function addClientModal() {
+  showModal(
+    '<h2>Nowy klient</h2>' +
+    '<form id="f-client">' +
+    '<label class="field">Imię / nazwa<input name="name" required placeholder="np. Noura G"></label>' +
+    '<label class="field">Link do rozmowy (opcjonalnie)<input name="url" type="url" placeholder="https://…"></label>' +
+    '<label class="field">Status<select name="status">' + STATUSES.map((s) => '<option value="' + s[0] + '">' + s[1] + '</option>').join('') + '</select></label>' +
+    '<label class="field">Pierwsza wiadomość od klienta (opcjonalnie)<textarea name="msg"></textarea></label>' +
+    '<div class="row"><button type="button" class="btn-ghost grow" data-act="close-modal">Anuluj</button>' +
+    '<button class="btn-primary grow">Dodaj</button></div>' +
+    '</form>'
+  );
+  $('#f-client').onsubmit = (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const c = {
+      id: uid(),
+      name: f.get('name').trim(),
+      platformUrl: (f.get('url') || '').trim(),
+      status: f.get('status'),
+      createdAt: Date.now(),
+      notes: [],
+      messages: [],
+    };
+    const msg = (f.get('msg') || '').trim();
+    if (msg) c.messages.push({ id: uid(), from: 'client', text: msg, ts: Date.now() });
+    state.clients.unshift(c);
+    save();
+    closeModal();
+    route = { view: 'client', id: c.id };
+    render();
+    toast('Klient dodany');
+  };
+}
+
+/* ---------- widoki ---------- */
+
+let route = { view: 'list' };
+let searchTerm = '';
+
+function renderNav() {
+  const n = pendingCount();
+  const badge = $('#badge');
+  badge.hidden = n === 0;
+  badge.textContent = n;
+  document.querySelectorAll('#nav button').forEach((b) => {
+    const v = b.dataset.view;
+    const active = route.view === v || (route.view === 'client' && v === 'list');
+    b.classList.toggle('active', active);
+  });
+}
+
+function renderList() {
+  const term = searchTerm.trim().toLowerCase();
+  let list = state.clients.slice().sort((a, b) => {
+    const la = lastMessage(a), lb = lastMessage(b);
+    return ((lb && lb.ts) || b.createdAt) - ((la && la.ts) || a.createdAt);
+  });
+  if (term) {
+    list = list.filter((c) =>
+      c.name.toLowerCase().includes(term) ||
+      c.messages.some((m) => m.text.toLowerCase().includes(term))
+    );
+  }
+  if (!list.length) {
+    return '<div class="empty">Brak rozmów.<br>Dodaj pierwszą przyciskiem + albo wklej istniejącą rozmowę.</div>';
+  }
+  return list.map((c) => {
+    const lm = lastMessage(c);
+    const pend = state.drafts.filter((d) => d.clientId === c.id && d.status === 'pending').length;
+    return (
+      '<div class="card tap" data-act="open-client" data-id="' + c.id + '">' +
+      '<div class="row">' +
+      '<div class="avatar">' + esc(initials(c.name)) + '</div>' +
+      '<div class="grow">' +
+      '<div class="row spread"><span class="name">' + esc(c.name) + '</span><span class="time">' + (lm ? fmtTime(lm.ts) : '') + '</span></div>' +
+      '<div class="row spread"><span class="preview">' + esc(lm ? (lm.from === 'me' ? 'Ty: ' : '') + lm.text : 'brak wiadomości') + '</span></div>' +
+      '<div class="row wrap" style="margin-top:6px;gap:6px">' +
+      '<span class="chip ' + c.status + '">' + statusLabel(c.status) + '</span>' +
+      (pend ? '<span class="chip ai">' + pend + ' draft do approve</span>' : '') +
+      '</div></div></div></div>'
+    );
+  }).join('');
+}
+
+function renderClient(id) {
+  const c = client(id);
+  if (!c) return renderList();
+  const pend = state.drafts.filter((d) => d.clientId === c.id && d.status === 'pending');
+  return (
+    '<div class="row spread">' +
+    '<button class="btn-ghost btn-sm" data-act="go" data-view="list">← Wróć</button>' +
+    (c.platformUrl ? '<a href="' + esc(c.platformUrl) + '" target="_blank" rel="noopener" class="btn-sm">Otwórz rozmowę ↗</a>' : '') +
+    '</div>' +
+    '<div class="card" style="margin-top:10px">' +
+    '<div class="row"><div class="avatar">' + esc(initials(c.name)) + '</div>' +
+    '<div class="grow"><div class="name">' + esc(c.name) + '</div>' +
+    '<span class="hint">od ' + fmtTime(c.createdAt) + '</span></div></div>' +
+    '<div class="seg">' + STATUSES.map((s) =>
+      '<button data-act="set-status" data-id="' + c.id + '" data-status="' + s[0] + '" class="' + (c.status === s[0] ? 'on ' + s[0] : '') + '">' + s[1] + '</button>'
+    ).join('') + '</div>' +
+    '<button class="btn-primary btn-block" data-act="gen-draft" data-id="' + c.id + '">✨ Draft odpowiedzi</button>' +
+    (pend.length ? '<div class="hint" style="margin-top:8px">' + pend.length + ' draft(ów) czeka w zakładce Drafty</div>' : '') +
+    '</div>' +
+
+    '<div class="section-title">Wiadomości</div>' +
+    '<div class="card"><div class="thread">' +
+    (c.messages.length
+      ? c.messages.map((m) =>
+          '<div class="bubble ' + m.from + '">' + esc(m.text) + '<span class="time">' + fmtTime(m.ts) + '</span></div>'
+        ).join('')
+      : '<div class="hint">Brak wiadomości — dodaj pierwszą poniżej.</div>') +
+    '</div></div>' +
+    '<form class="card" id="f-msg">' +
+    '<div class="row" style="margin-bottom:8px">' +
+    '<select name="from" style="border:1px solid var(--line);border-radius:10px;padding:7px 9px;font:inherit">' +
+    '<option value="client">Od klienta</option><option value="me">Moja odpowiedź</option></select>' +
+    '<span class="grow"></span></div>' +
+    '<textarea name="text" required placeholder="Treść wiadomości…" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;min-height:70px"></textarea>' +
+    '<button class="btn-primary btn-block" style="margin-top:8px">Dodaj wiadomość</button>' +
+    '</form>' +
+
+    '<div class="section-title">Notatki</div>' +
+    '<div class="card">' +
+    (c.notes.length
+      ? c.notes.map((n) => '<div style="margin-bottom:8px"><span class="time">' + fmtTime(n.ts) + '</span><div>' + esc(n.text) + '</div></div>').join('')
+      : '<div class="hint">Brak notatek.</div>') +
+    '<form id="f-note"><textarea name="text" required placeholder="Notatka (kontekst, ustalenia, cena…)" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;min-height:60px"></textarea>' +
+    '<button class="btn-block" style="margin-top:8px">Dodaj notatkę</button></form>' +
+    '</div>' +
+    '<button class="btn-danger btn-block" data-act="delete-client" data-id="' + c.id + '" style="margin-top:14px">Usuń klienta</button>'
+  );
+}
+
+function draftCard(d) {
+  const c = client(d.clientId);
+  const name = c ? c.name : '(usunięty klient)';
+  if (editingDraftId === d.id) {
+    return (
+      '<div class="card" data-id="' + d.id + '">' +
+      '<div class="row spread"><span class="name">' + esc(name) + '</span><span class="chip ' + d.status + '">' + d.status + '</span></div>' +
+      '<textarea id="edit-area" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;min-height:110px;margin-top:8px">' + esc(d.text) + '</textarea>' +
+      '<div class="row" style="margin-top:8px">' +
+      '<button class="btn-ghost grow" data-act="cancel-edit">Anuluj</button>' +
+      '<button class="btn-primary grow" data-act="save-edit" data-id="' + d.id + '">Zapisz</button></div>' +
+      '</div>'
+    );
+  }
+  return (
+    '<div class="card" data-id="' + d.id + '">' +
+    '<div class="row spread"><span class="name">' + esc(name) + '</span>' +
+    '<span class="row" style="gap:6px"><span class="chip ' + d.source + '">' + (d.source === 'ai' ? 'AI' : 'szablon') + '</span>' +
+    '<span class="time">' + fmtTime(d.createdAt) + '</span></span></div>' +
+    '<div class="draft-text">' + esc(d.text) + '</div>' +
+    '<div class="row wrap" style="gap:6px">' +
+    '<button class="btn-primary grow" data-act="approve" data-id="' + d.id + '">✓ Zatwierdź i kopiuj</button>' +
+    '<button data-act="edit-draft" data-id="' + d.id + '">Edytuj</button>' +
+    '<button class="btn-danger" data-act="reject" data-id="' + d.id + '">✕</button>' +
+    '</div></div>'
+  );
+}
+
+function renderDrafts() {
+  const pending = state.drafts.filter((d) => d.status === 'pending');
+  const history = state.drafts.filter((d) => d.status !== 'pending');
+  let html = '<div class="section-title">Do zatwierdzenia (' + pending.length + ')</div>';
+  html += pending.length
+    ? pending.map(draftCard).join('')
+    : '<div class="card hint">Pusto. Wygeneruj draft w rozmowie klienta (✨ Draft odpowiedzi), a tutaj zatwierdzisz jednym tapem — treść skopiuje się do schowka, gotowa do wklejenia.</div>';
+  if (history.length) {
+    html += '<details><summary>Historia (' + history.length + ')</summary>' +
+      history.map((d) => {
+        const c = client(d.clientId);
+        return '<div class="card"><div class="row spread"><span class="name">' + esc(c ? c.name : '?') + '</span>' +
+          '<span class="row" style="gap:6px"><span class="chip ' + d.status + '">' + (d.status === 'sent' ? 'wysłany' : 'odrzucony') + '</span>' +
+          '<span class="time">' + fmtTime(d.sentAt || d.createdAt) + '</span></span></div>' +
+          '<div class="draft-text" style="opacity:.75">' + esc(d.text) + '</div></div>';
+      }).join('') + '</details>';
+  }
+  return html;
+}
+
+function renderSettings() {
+  const s = state.settings;
+  return (
+    '<div class="section-title">Drafty AI (opcjonalnie)</div>' +
+    '<form class="card" id="f-settings">' +
+    '<p class="hint" style="margin-top:0">Bez klucza apka używa wbudowanych szablonów. Z kluczem (dowolny compatible z OpenAI) drafty pisze model.</p>' +
+    '<label class="field">API key<input name="apiKey" type="password" value="' + esc(s.apiKey) + '" placeholder="sk-…" autocomplete="off"></label>' +
+    '<label class="field">Endpoint<input name="endpoint" value="' + esc(s.endpoint) + '"></label>' +
+    '<label class="field">Model<input name="model" value="' + esc(s.model) + '"></label>' +
+    '<label class="field">Język draftów<select name="draftLang">' +
+    '<option value="EN"' + (s.draftLang === 'EN' ? ' selected' : '') + '>Angielski</option>' +
+    '<option value="PL"' + (s.draftLang === 'PL' ? ' selected' : '') + '>Polski</option></select></label>' +
+    '<button class="btn-primary btn-block">Zapisz ustawienia</button>' +
+    '</form>' +
+
+    '<div class="section-title">Powiadomienia</div>' +
+    '<div class="card">' +
+    '<p class="hint" style="margin-top:0">Ping z nową wiadomością od klienta (działa, gdy karta z apką jest otwarta na telefonie/kompie).</p>' +
+    '<button class="btn-block" data-act="notify">Włącz powiadomienia</button>' +
+    '</div>' +
+
+    '<div class="section-title">Dane</div>' +
+    '<div class="card">' +
+    '<div class="row wrap" style="gap:6px">' +
+    '<button class="grow" data-act="export">Eksport JSON</button>' +
+    '<button class="grow" data-act="import">Import JSON</button>' +
+    '</div>' +
+    '<button class="btn-danger btn-block" data-act="wipe" style="margin-top:8px">Wyczyść wszystkie dane</button>' +
+    '</div>' +
+
+    '<div class="section-title">Instalacja na telefonie</div>' +
+    '<div class="card hint">Aapkę hostujesz na dowolnym hostingu statycznym (np. GitHub Pages, Netlify Drop — przeciągnij folder). Otwórz link w Safari/Chrome na telefonie i wybierz „Dodaj do ekranu home”. Działa wtedy offline i bez paska przeglądarki.</div>'
+  );
+}
+
+function render() {
+  renderNav();
+  const view = $('#view');
+  const title = $('#app-title');
+  if (route.view === 'list') {
+    title.textContent = 'Klient Hub';
+    view.innerHTML = renderList();
+  } else if (route.view === 'client') {
+    const c = client(route.id);
+    title.textContent = c ? c.name : 'Klient';
+    view.innerHTML = renderClient(route.id);
+    const fm = $('#f-msg');
+    if (fm) fm.onsubmit = (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const text = (f.get('text') || '').trim();
+      if (!text) return;
+      c.messages.push({ id: uid(), from: f.get('from'), text, ts: Date.now() });
+      if (f.get('from') === 'client') notify(c.name, text);
+      save();
+      render();
+    };
+    const fn = $('#f-note');
+    if (fn) fn.onsubmit = (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const text = (f.get('text') || '').trim();
+      if (!text) return;
+      c.notes.unshift({ ts: Date.now(), text });
+      save();
+      render();
+    };
+  } else if (route.view === 'drafts') {
+    title.textContent = 'Drafty — approve';
+    view.innerHTML = renderDrafts();
+  } else {
+    title.textContent = 'Ustawienia';
+    view.innerHTML = renderSettings();
+    const fs = $('#f-settings');
+    if (fs) fs.onsubmit = (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      s_setting(f);
+      save();
+      toast('Zapisano');
+      render();
+    };
+  }
+  window.scrollTo(0, 0);
+}
+
+function s_setting(f) {
+  state.settings.apiKey = (f.get('apiKey') || '').trim();
+  state.settings.endpoint = (f.get('endpoint') || '').trim() || 'https://api.openai.com/v1';
+  state.settings.model = (f.get('model') || '').trim() || 'gpt-4o-mini';
+  state.settings.draftLang = f.get('draftLang') || 'EN';
+}
+
+function notify(name, text) {
+  if (Notification.permission !== 'granted') return;
+  try {
+    new Notification('Nowa wiadomość: ' + name, { body: text.slice(0, 140), icon: 'icons/icon-192.png' });
+  } catch (e) { /* np. brak uprawnień w danym przeglądarce */ }
+}
+
+/* ---------- delegacja zdarzeń ---------- */
+
+document.addEventListener('click', async (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act;
+  const id = el.dataset.id;
+  const draft = state.drafts.find((d) => d.id === id);
+
+  if (act === 'go') { route = { view: el.dataset.view }; editingDraftId = null; render(); }
+  else if (act === 'open-client') { route = { view: 'client', id }; editingDraftId = null; render(); }
+  else if (act === 'set-status') { const c = client(id); if (c) { c.status = el.dataset.status; save(); render(); } }
+  else if (act === 'gen-draft') { const c = client(id); if (c) generateDraft(c); }
+  else if (act === 'delete-client') {
+    const c = client(id);
+    if (c && confirm('Usunąć „' + c.name + '” razem z wiadomościami i draftami?')) {
+      state.clients = state.clients.filter((x) => x.id !== id);
+      state.drafts = state.drafts.filter((d) => d.clientId !== id);
+      route = { view: 'list' };
+      save();
+      render();
+    }
+  }
+  else if (act === 'approve') { if (draft) approveDraft(draft); }
+  else if (act === 'reject') { if (draft) rejectDraft(draft); }
+  else if (act === 'edit-draft') { editingDraftId = id; render(); }
+  else if (act === 'cancel-edit') { editingDraftId = null; render(); }
+  else if (act === 'save-edit') {
+    const area = $('#edit-area');
+    if (draft && area && area.value.trim()) { draft.text = area.value.trim(); save(); }
+    editingDraftId = null;
+    render();
+  }
+  else if (act === 'add-client') { addClientModal(); }
+  else if (act === 'close-modal') { closeModal(); }
+  else if (act === 'notify') {
+    const p = await Notification.requestPermission();
+    toast(p === 'granted' ? 'Powiadomienia włączone' : 'Przeglądarka odmieniła uprawnienia');
+  }
+  else if (act === 'export') {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'klient-hub-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+  else if (act === 'import') { $('#import-file').click(); }
+  else if (act === 'wipe') {
+    if (confirm('Wyczyścić WSZYSTKIE dane? Tej operacji nie cofniesz.')) {
+      state = { settings: state.settings, drafts: [], clients: [] };
+      save();
+      route = { view: 'list' };
+      render();
+      toast('Dane wyczyszczone');
+    }
+  }
+});
+
+$('#import-file').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!Array.isArray(data.clients)) throw new Error('niepoprawny plik');
+    state = data;
+    save();
+    route = { view: 'list' };
+    render();
+    toast('Zaimportowano');
+  } catch (err) {
+    toast('Import nieudany: ' + err.message);
+  } finally {
+    e.target.value = '';
+  }
+});
+
+$('#search').addEventListener('input', (e) => {
+  searchTerm = e.target.value;
+  if (route.view !== 'list') route = { view: 'list' };
+  render();
+});
+
+document.addEventListener('submit', (e) => {
+  if (e.target.id === 'f-client') return; // obsłużony w modalu
+});
+
+/* FAB tylko na liście — doklejany przy renderze listy */
+const origRender = render;
+render = function () {
+  origRender();
+  let fab = $('#fab');
+  if (route.view === 'list') {
+    if (!fab) {
+      fab = document.createElement('button');
+      fab.id = 'fab';
+      fab.className = 'fab';
+      fab.textContent = '+';
+      fab.dataset.act = 'add-client';
+      document.body.appendChild(fab);
+    }
+    fab.hidden = false;
+  } else if (fab) {
+    fab.hidden = true;
+  }
+};
+
+render();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}

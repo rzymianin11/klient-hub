@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0057ff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<title>Klient Hub</title>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <h1 id="app-title">Klient Hub</h1>
+    <input id="search" type="search" placeholder="Szukaj klienta lub wiadomości…" autocomplete="off">
+  </header>
+  <main id="view"></main>
+  <nav id="nav">
+    <button data-act="go" data-view="list" id="nav-list">💬<span>Rozmowy</span></button>
+    <button data-act="go" data-view="drafts" id="nav-drafts">✅<span>Drafty</span><em id="badge" hidden>0</em></button>
+    <button data-act="go" data-view="settings" id="nav-settings">⚙️<span>Ustawienia</span></button>
+  </nav>
+  <div id="toast" hidden></div>
+  <div id="modal" hidden></div>
+</div>
+<input id="import-file" type="file" accept="application/json" hidden>
+<script src="app.js"></script>
+</body>
+</html>
