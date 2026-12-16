@@ -1,11 +1,12 @@
 'use strict';
 
-const CACHE = 'klient-hub-v1';
+const CACHE = 'klient-hub-v2';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
+  './import-behance-20.json',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',

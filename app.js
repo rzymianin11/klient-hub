@@ -438,7 +438,9 @@ function renderSettings() {
 
     '<div class="section-title">Dane</div>' +
     '<div class="card">' +
-    '<div class="row wrap" style="gap:6px">' +
+    '<button class="btn-primary btn-block" data-act="import-behance">⬇️ Pobierz 20 klientów z Behance (16 gru 2026)</button>' +
+    '<div class="hint" style="margin-top:6px">Jednym kliknięciem wgrywa archiwalne wątki z Behance. Zastępuje wszystkie obecne dane.</div>' +
+    '<div class="row wrap" style="gap:6px;margin-top:8px">' +
     '<button class="grow" data-act="export">Eksport JSON</button>' +
     '<button class="grow" data-act="import">Import JSON</button>' +
     '</div>' +
@@ -563,6 +565,21 @@ document.addEventListener('click', async (e) => {
     URL.revokeObjectURL(a.href);
   }
   else if (act === 'import') { $('#import-file').click(); }
+  else if (act === 'import-behance') {
+    try {
+      const res = await fetch('import-behance-20.json', { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = JSON.parse(await res.text());
+      if (!Array.isArray(data.clients) || !data.clients.length) throw new Error('niepoprawny plik');
+      state = data;
+      save();
+      route = { view: 'list' };
+      render();
+      toast('Zaimportowano ' + data.clients.length + ' klientów z Behance');
+    } catch (err) {
+      toast('Import nieudany: ' + err.message);
+    }
+  }
   else if (act === 'wipe') {
     if (confirm('Wyczyścić WSZYSTKIE dane? Tej operacji nie cofniesz.')) {
       state = { settings: state.settings, drafts: [], clients: [] };

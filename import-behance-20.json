@@ -1,0 +1,839 @@
+{
+  "settings": {
+    "apiKey": "",
+    "endpoint": "https://api.openai.com/v1",
+    "model": "gpt-4o-mini",
+    "draftLang": "EN"
+  },
+  "drafts": [],
+  "clients": [
+    {
+      "id": "beh-noura-g",
+      "name": "Noura G",
+      "platformUrl": "https://www.behance.net/inbox/70052311",
+      "status": "negotiating",
+      "createdAt": 1797420780000,
+      "notes": [
+        {
+          "ts": 1797428580000,
+          "text": "Marka odzieży jeździeckiej, quiet luxury. Konkurencja: oumahorse.com. Ma logo (AI + 2 propozycje monogramów). Ciemny, editorial look. Pytałam o launch — czekam na odpowiedź. Moja odpowiedź wysłana 16 gru."
+        }
+      ],
+      "messages": [
+        {
+          "id": "beh-noura-g-0",
+          "from": "client",
+          "ts": 1797420780000,
+          "text": "Hello, my name is Noura and I'm reaching to ask for a conversation about a project I'm working on, and hoping to learn more about developing the brand"
+        },
+        {
+          "id": "beh-noura-g-1",
+          "from": "me",
+          "ts": 1797421380000,
+          "text": "Hello, how can I help you?"
+        },
+        {
+          "id": "beh-noura-g-2",
+          "from": "client",
+          "ts": 1797421980000,
+          "text": "I'm very new to the field of branding and I'm searching around looking for skilled figures to develop my brand"
+        },
+        {
+          "id": "beh-noura-g-3",
+          "from": "client",
+          "ts": 1797422580000,
+          "text": "And I'm looking for building in equestrian clothes, brand in a quiet luxury sense"
+        },
+        {
+          "id": "beh-noura-g-4",
+          "from": "client",
+          "ts": 1797423180000,
+          "text": "And I've viewed your project and I can say that it's close to what I'm looking for"
+        },
+        {
+          "id": "beh-noura-g-5",
+          "from": "client",
+          "ts": 1797423780000,
+          "text": "So how does this work exactly if I wanted to work with you"
+        },
+        {
+          "id": "beh-noura-g-6",
+          "from": "me",
+          "ts": 1797424380000,
+          "text": "Hi, sorry for late respond but was late here. What is the scope of work on my side ? Only logotype or full branding ? Website ? Implementing of website or only web design ?"
+        },
+        {
+          "id": "beh-noura-g-7",
+          "from": "client",
+          "ts": 1797424980000,
+          "text": "I'm in need of a website but I have not yet seen your work on this matter it would be great to see more of your work, also I do in fact have a logo I just need the visual art"
+        },
+        {
+          "id": "beh-noura-g-8",
+          "from": "client",
+          "ts": 1797425580000,
+          "text": "What does your full branding package include ?"
+        },
+        {
+          "id": "beh-noura-g-9",
+          "from": "me",
+          "ts": 1797426180000,
+          "text": "I've just read your earlier messages. Since you already have a logo, I can build the entire visual identity around it, including typography, colours, packaging, clothing labels, hang tags, art direction and brand guidelines. I also design and develop websites and Shopify stores. You can see more of my work here: https://media-dg.com/ https://nystudio.online/ https://logos.media-dg.com Could you send me your current logo and perhaps a few brands you like? I'd like to get a better understanding of your vision before suggesting a specific package. Also, when are you planning to launch your brand?"
+        },
+        {
+          "id": "beh-noura-g-10",
+          "from": "client",
+          "ts": 1797426780000,
+          "text": "Hello again, my logo is still under study because I made it with Ai just for example although I will send you two of my suggestions logos."
+        },
+        {
+          "id": "beh-noura-g-11",
+          "from": "client",
+          "ts": 1797427380000,
+          "text": "This is a brand that is actually in the same area of mine and a big competitor for me https://oumahorse.com/"
+        },
+        {
+          "id": "beh-noura-g-12",
+          "from": "client",
+          "ts": 1797427980000,
+          "text": "Here is the type of style I want to present my brand with, I hope that's clear I didn't have any to send a lot of photos here."
+        },
+        {
+          "id": "beh-noura-g-13",
+          "from": "me",
+          "ts": 1797428580000,
+          "text": "Thanks Noura, this helps a lot! Both monograms work for me, I'd refine the one you like most rather than start over. I looked at the competitor too, good reference, you can definitely stand apart from them. The dark editorial look from your photos is a clear direction, I can build the whole identity around it. When are you planning to launch? Once I know that I'll put together a scope and timeline. Or happy to call if that's easier."
+        }
+      ]
+    },
+    {
+      "id": "beh-duncan-boafo",
+      "name": "Duncan Boafo",
+      "platformUrl": "https://www.behance.net/inbox/70096921",
+      "status": "replied",
+      "createdAt": 1797428400000,
+      "notes": [
+        {
+          "ts": 1797428700000,
+          "text": "Zapytanie: Shopify B2B Wholesale Supply E-Commerce Website Development (West Ends Imports, westendsimports.com). Wysłana oferta — brak odpowiedzi klienta."
+        }
+      ],
+      "messages": [
+        {
+          "id": "beh-duncan-boafo-0",
+          "from": "client",
+          "ts": 1797428400000,
+          "text": "Zapytanie: Praca na zlecenie — Shopify B2B Wholesale Supply E-Commerce Website Development, West Ends Imports (https://www.westendsimports.com/). Need a Shopify developer to build a B2B e-commerce website for my wholesale supply business. The site should support wholesale purchasing and provide a professional online store for business customers. MATERIAŁY DOSTARCZANE – Functional Shopify B2B wholesale e-commerce website (Homepage, Product catalog, Product pages, Shopping cart, Checkout, Bulk ordering, Shipping, Payments, Customer accounts, Order notifications) – Configured product catalog and wholesale purchasing setup – Responsive storefront ready for business customers. STYL PROJEKTU: Professional B2B e-commerce."
+        },
+        {
+          "id": "beh-duncan-boafo-1",
+          "from": "me",
+          "ts": 1797428700000,
+          "text": "Hi Duncan, I'd be happy to help you build a professional Shopify B2B wholesale store with a strong focus on usability, bulk ordering and an efficient purchasing experience for business customers. I have experience in Shopify development, custom themes, API integrations and e-commerce UX/UI design. Selected projects: https://rclarkson.com/ https://jillmalek.com/ https://nystudio.online/ Before confirming the final quote, could you share how many products you plan to sell and whether you require customer-specific pricing, minimum order quantities or restricted wholesale access? I'm available to start immediately. Best, Lucas"
+        }
+      ]
+    },
+    {
+      "id": "beh-parijat-kaushik",
+      "name": "Parijat Kaushik",
+      "platformUrl": "https://www.behance.net/inbox/70081907",
+      "status": "replied",
+      "createdAt": 1797389700000,
+      "notes": [
+        {
+          "ts": 1797390000000,
+          "text": "Zapytanie: Brand & Web Design Refresh dla Nivaan Care (nivaancare.com) — sieć klinik bólu, odświeżenie logo + strona. Moja wycena: $9,500."
+        }
+      ],
+      "messages": [
+        {
+          "id": "beh-parijat-kaushik-0",
+          "from": "client",
+          "ts": 1797389700000,
+          "text": "Zapytanie: Praca na zlecenie — Freelance Brand And Web Design Refresh For Nivaan Care (Nivaan, https://www.nivaancare.com/). I'm seeking a freelance Brand & Web Designer to refresh Nivaan Care's visual identity across our website and clinic touchpoints. Nivaan Care is a specialist pain management clinic network, and we need the brand to feel credible, warm, and easy for patients and caregivers to navigate. The work includes refining our recognizable existing logo, redefining the wider brand system, designing responsive website pages, and producing practical guidelines and editable templates for digital and clinic materials. MATERIAŁY DOSTARCZANE – Refined existing logo that retains recognizability – Visual identity system covering colour, typography, imagery, and…"
+        },
+        {
+          "id": "beh-parijat-kaushik-1",
+          "from": "me",
+          "ts": 1797390000000,
+          "text": "Hi Parijat, Thanks for the invitation. This project is particularly relevant to my background, as I combine brand identity, UX/UI design and experience in the healthcare sector, including work for Astellas Pharma, pacjent.gov.pl and hospital websites in Dubai. I can personally handle the entire design process, from refining your existing logo and visual identity to responsive website design, brand guidelines and editable marketing materials. My indicative project fee is $9,500, subject to the final scope. Portfolio: https://media-dg.com/ https://logos.media-dg.com/ I'd love to discuss your current brand, expectations and preferred timeline. Best, Lucas"
+        }
+      ]
+    },
+    {
+      "id": "beh-norbi-beki",
+      "name": "Norbi Beki",
+      "platformUrl": "https://www.behance.net/inbox/70081787",
+      "status": "replied",
+      "createdAt": 1797389700000,
+      "notes": [
+        {
+          "ts": 1797390000000,
+          "text": "Zapytanie: Figma Website Design — węgierska usługa lead gen dla guesthouse'ów i tour operatorów. Budżet $10,000, tylko design (5 podstron), klient koduje sam."
+        }
+      ],
+      "messages": [
+        {
+          "id": "beh-norbi-beki-0",
+          "from": "client",
+          "ts": 1797389700000,
+          "text": "Zapytanie: Praca na zlecenie — Figma Website Design for a Hungarian Tourism Lead Generation Service. I need a web designer to create a Figma-only website design for my Hungarian lead generation service serving guesthouses and tour operators. The budget is $10,000, and I will build the website myself from the completed designs. The project includes a homepage and four subpages, with responsive desktop and mobile layouts. MATERIAŁY DOSTARCZANE – Figma design for one homepage and four subpages – Responsive desktop and mobile page layouts in editable Figma files. STYL PROJEKTU: I will share 3 concept images. Clean and confident, not a generic SaaS template. Audience: guesthouse owners and tour operators. Design work only; the hirer will implement."
+        },
+        {
+          "id": "beh-norbi-beki-1",
+          "from": "me",
+          "ts": 1797390000000,
+          "text": "Hi Norbi, Thanks for reaching out. I'd be interested in working on this project. My background combines UX/UI design and frontend development, so I can deliver a conversion-focused design in Figma that's also easy for you to implement. Do you already have a visual direction, brand guidelines or a more detailed project brief? I'd love to learn more about your business and expectations. Portfolio: https://media-dg.com/ Best, Lucas"
+        }
+      ]
+    },
+    {
+      "id": "beh-raquel-moreira",
+      "name": "Raquel Moreira",
+      "platformUrl": "https://www.behance.net/inbox/70039457",
+      "status": "replied",
+      "createdAt": 1797255900000,
+      "notes": [
+        {
+          "ts": 1797256200000,
+          "text": "Zapytanie: strona dla studia fitness Meillu. Budżet $1000–2500, teraz. Wysłana oferta z pytaniami."
+        }
+      ],
+      "messages": [
+        {
+          "id": "beh-raquel-moreira-0",
+          "from": "client",
+          "ts": 1797255900000,
+          "text": "Zapytanie: Praca na zlecenie — Website Development for a Fitness Studio (Meillu). I'm looking for a website developer to create a professional website for my fitness studio. The site should clearly present the studio and its services to prospective clients. MATERIAŁY DOSTARCZANE – Responsive fitness studio website design – Editable website pages presenting the studio and its services. BUDŻET US$ 1000-2500, RAMY CZASOWE: Teraz."
+        },
+        {
+          "id": "beh-raquel-moreira-1",
+          "from": "me",
+          "ts": 1797256200000,
+          "text": "Hi Raquel, I'd love to help you create a modern, professional website for Meillu that reflects your studio's identity and turns visitors into new clients. I have over 15 years of experience in design and development, so I can handle the entire process: * Custom UI/UX design * Responsive website development * Easy-to-manage CMS * SEO-friendly structure * Optional class booking integration. Do you already have a visual identity for your studio, or would you like me to help establish the creative direction as well? Portfolio: https://media-dg.com/ https://logos.media-dg.com/ Best, Lucas"
+        }
+      ]
+    },
+    {
+      "id": "beh-art-of-1ness",
+      "name": "Art of 1ness",
+      "platformUrl": "https://www.behance.net/inbox/69996027",
+      "status": "replied",
+      "createdAt": 1796993700000,
+      "notes": [
+        {
+          "ts": 1796994000000,
+          "text": "Zapytanie: strona fine art dla multimedialnego artysty — Shopify custom theme, WhiteWall POD, 144 zdjęć, poezja, muzyka. Budżet $500–1000 (za mało — zaproponowałem fazowanie)."
+        }
+      ],
+      "messages": [
+        {
+          "id": "beh-art-of-1ness-0",
+          "from": "client",
+          "ts": 1796993700000,
+          "text": "Zapytanie: Praca na zlecenie — Fine Art Website Design and Creative Direction for a Multidisciplinary Artist. I'm looking for fine art website design and creative direction for my multidisciplinary art practice. The site should present my work through a cohesive, artist-focused visual experience. MATERIAŁY DOSTARCZANE – Artist portfolio website design with key pages and layouts – Creative direction for a cohesive visual presentation of the multidisciplinary practice. STYL: Fine art, artist-focused, cohesive. DODATKOWE SZCZEGÓŁY: Built using Shopify custom theme, WhiteWall integration for POD order fulfillment, catalog of 144 photographs, section for 144 POD poems, section for selling and listening to music. BUDŻET US$ 500-1000."
+        },
+        {
+          "id": "beh-art-of-1ness-1",
+          "from": "me",
+          "ts": 1796994000000,
+          "text": "Hi, Your project caught my attention because it combines fine art, creative direction and e-commerce. I specialize in premium digital experiences, custom Shopify development and visual design. I would love to create an immersive, gallery-like experience that brings your photography, poetry and music together without making the website feel like a conventional online store. Within your current budget, I could focus on creative direction and website design, with custom Shopify development and WhiteWall integration quoted separately. Selected work: * https://nystudio.online/ * https://media-dg.com/ Would you be open to discussing a phased approach? I'd also love to see your artwork and understand your artistic vision. Best, Lucas"
+        }
+      ]
+    },
+    {
+      "id": "beh-sophiya-sharma",
+      "name": "Sophiya Sharma",
+      "platformUrl": "https://www.behance.net/inbox/69939961",
+      "status": "replied",
+      "createdAt": 1796806500000,
+      "notes": [
+        {
+          "ts": 1796806800000,
+          "text": "Zapytanie: brand identity + packaging dla Ethos (kadzidła, Goa/Sydney). Timeline: styczeń. Zapytałem o referencje, liczbę zapachów, wymiary opakowań + propozycja calla."
+        }
+      ],
+      "messages": [
+        {
+          "id": "beh-sophiya-sharma-0",
+          "from": "client",
+          "ts": 1796806500000,
+          "text": "Zapytanie: Praca na zlecenie — Brand Identity and Packaging for Boutique Incense and Home Fragrance Brand. Hi, I am a Sydney girl based in Goa starting my own incense and home fragrance brand. I have a background in academia and writing but was looking for a good incense to burn in my space when I realised there was no such product on the market. I started experimenting with making my own incense and Ethos was born — an elevated incense with sophisticated scent profiles made for the rituals of everyday life. Now that the manufacturing bit is on track, I am looking for someone like you to create the brand identity and design packaging that really communicates the core ethos of the brand. The typography, logo, packaging — it should all evoke a sen…"
+        },
+        {
+          "id": "beh-sophiya-sharma-1",
+          "from": "me",
+          "ts": 1796806800000,
+          "text": "Hi Sophiya, I'd love to work on Ethos. The idea of creating packaging that becomes a decorative object rather than something disposable offers a particularly interesting creative direction. I specialise in premium brand identities, typography and packaging design, with an emphasis on distinctive, refined visual experiences. Your January timeline works for me. I'd love to know a little more: - Do you have any visual references or brands that resonate with your vision? - How many fragrances and packaging variations are you planning for the initial launch? - Are the packaging dimensions and printing specifications already established? My portfolio: https://logos.media-dg.com/ https://media-dg.com/ Would you be available for a short introductory call this week to discuss the creative direction, scope and budget? Best, Lucas"
+        }
+      ]
+    },
+    {
+      "id": "beh-richard-darniel",
+      "name": "Richard Darniel",
+      "platformUrl": "https://www.behance.net/inbox/69936197",
+      "status": "replied",
+      "createdAt": 1796813700000,
+      "notes": [
+        {
+          "ts": 1796814000000,
+          "text": "Collinear AI (B2B AI, collinear.ai) — konto zawieszone na Behance. Redesign strony + brand pack + retainer miesięczny. Wysłalem pytania + propozycja calla 20 min."
+        }
+      ],
+      "messages": [
+        {
+          "id": "beh-richard-darniel-0",
+          "from": "client",
+          "ts": 1796813700000,
+          "text": "Zapytanie: Praca na zlecenie — Web and Brand Designer for B2B AI Company (Project + Retainer), Collinear AI (https://collinear.ai/). We're a B2B AI company refreshing our brand, starting with the website. I'm looking for a web and brand designer to redesign the site and update our brand pack so everything looks like one system. Web design is the priority. The scope also covers visual identity updates, motion graphics, page and asset templates, and swag. This starts as a defined project and continues as a monthly retainer for ongoing design work. MATERIAŁY DOSTARCZANE - Redesigned website: homepage, core page layouts, and reusable page templates - Refreshed brand pack: logo usage, color, type, and visual style guidelines - Branded templates: slides, social graphics…"
+        },
+        {
+          "id": "beh-richard-darniel-1",
+          "from": "me",
+          "ts": 1796814000000,
+          "text": "Hi Richard, I combine 15+ years of experience in brand identity, UI/UX design and frontend engineering, including enterprise AI products at Astellas Pharma. I can help Collinear AI build a cohesive visual system across your website, brand identity, motion graphics and marketing materials. I'm also available for ongoing monthly design support after launch. Portfolio: https://media-dg.com/ https://logos.media-dg.com/ A few questions about the project: Do you have a target launch date for the new website? Are you looking for a complete visual repositioning or an evolution of your existing identity? Do you already have a defined scope for the monthly retainer? Would you be available for a 20-minute introductory call this week? We could discuss your vision, priorities and timeline, and I could share some initial ideas for Collinear. Best, Lucas"
+        }
+      ]
+    },
+    {
+      "id": "beh-christine-lemke",
+      "name": "Christine Lemke",
+      "platformUrl": "https://www.behance.net/inbox/69876367",
+      "status": "replied",
+      "createdAt": 1796525880000,
+      "notes": [
+        {
+          "ts": 1796526180000,
+          "text": "Precure (precure.com) — logo + strona, ASAP, budżet $1000–2500. Moja oferta ~$1,500. Brief edytowany 6 gru."
+        }
+      ],
+      "messages": [
+        {
+          "id": "beh-christine-lemke-0",
+          "from": "client",
+          "ts": 1796525880000,
+          "text": "Zapytanie: Praca na zlecenie — Logo and Website Design, Precure (https://precure.com/). I need a logo and website design completed as soon as possible. My budget is open, and I need cohesive visual assets for both the brand identity and website. MATERIAŁY DOSTARCZANE – Custom logo design with final logo files – Website design layouts aligned with the new brand identity. BUDŻET US$ 1000-2500, RAMY CZASOWE: Teraz. Ten brief był ostatnio edytowany 6 gru 2026 o 04:03."
+        },
+        {
+          "id": "beh-christine-lemke-1",
+          "from": "me",
+          "ts": 1796526180000,
+          "text": "Hi Christine, I specialize in brand identity and website design, with over 15 years of experience creating cohesive visual experiences for international brands. For Precure, I can offer: • Custom logo design and final brand assets • Color palette and typography • Responsive website design in Figma • Consistent visual identity across all touchpoints. My estimated budget is $1,500, depending on the website scope. Are you looking to refresh Precure's existing identity or create something entirely new? I'd also love to know your preferred launch date. Portfolio: https://media-dg.com/ Best, Lucas"
+        }
+      ]
+    },
+    {
+      "id": "beh-ricardo-lategan",
+      "name": "Ricardo Lategan",
+      "platformUrl": "https://www.behance.net/inbox/69853461",
+      "status": "replied",
+      "createdAt": 1796381700000,
+      "notes": [
+        {
+          "ts": 1796382000000,
+          "text": "Sklep Shopify do zbudowania + utrzymanie. Budżet $1000–2500. Wysłalem pytania o scope przed wyceną."
+        }
+      ],
+      "messages": [
+        {
+          "id": "beh-ricardo-lategan-0",
+          "from": "client",
+          "ts": 1796381700000,
+          "text": "Zapytanie: Praca na zlecenie — Shopify Store Build and Maintenance. I'm looking for a freelancer to build and maintain my Shopify store. The work includes creating the store and providing ongoing maintenance support. MATERIAŁY DOSTARCZANE – Completed Shopify store setup with configured storefront – Ongoing Shopify store maintenance and updates. BUDŻET US$ 1000-2500, RAMY CZASOWE: Teraz."
+        },
+        {
+          "id": "beh-ricardo-lategan-1",
+          "from": "me",
+          "ts": 1796382000000,
+          "text": "Hi, I'd be interested in helping you build and maintain your Shopify store. Before providing an accurate quote, I'd like to understand a few details: * What type of products will you be selling? * Are you looking for a custom-designed storefront or an existing Shopify theme? * Do you already have branding, product images and content? * Are there any specific features or integrations you require? * What kind of ongoing maintenance do you expect? I have experience in Shopify design, development and ongoing technical support. You can find some of my work here: https://nystudio.online/ https://media-dg.com/ Once I understand the scope, I can provide a detailed quote and timeline."
+        }
+      ]
+    },
+    {
+      "id": "beh-louisa-robins",
+      "name": "Louisa Robins",
+      "platformUrl": "https://www.behance.net/inbox/69820719",
+      "status": "replied",
+      "createdAt": 1796208900000,
+      "notes": [
+        {
+          "ts": 1796209200000,
+          "text": "Wypożyczalnia odzieży — logo suite + branding Shopify. Mój proposal: $1,000, 2–3 tygodnie. Czekam na odpowiedź ws. funkcji rental."
+        }
+      ],
+      "messages": [
+        {
+          "id": "beh-louisa-robins-0",
+          "from": "client",
+          "ts": 1796208900000,
+          "text": "Zapytanie: Praca na zlecenie — Cohesive Logo Suite And Shopify Website Branding. I need a cohesive logo design or logo suite and support applying it to my Shopify website for a clothing rental business. Preferably someone with experience designing for fashion brands or suited to the style and vibe of the moodboards attached. The visual assets and website should work together as a consistent brand presence, using either a pre-existing Shopify template or a custom template you create. MATERIAŁY DOSTARCZANE – Cohesive logo design or logo suite for the brand – Shopify website template setup or custom template design with the new visual identity applied."
+        },
+        {
+          "id": "beh-louisa-robins-1",
+          "from": "me",
+          "ts": 1796209200000,
+          "text": "Hi, I'd love to collaborate on your clothing rental brand. I've reviewed your moodboards, and the combination of bold typography, expressive colours, editorial fashion photography and retro-inspired graphics aligns well with my design approach. I specialise in both brand identity and Shopify development, so I can ensure visual consistency across the entire customer experience. My proposal includes: Custom logo suite with alternative variations Colour palette and typography system Essential brand guidelines Shopify theme customisation Responsive, fashion-focused website design Consistent visual identity across the website. Budget: $1,000. Estimated timeline: 2-3 weeks. I'd also like to discuss your rental functionality requirements before confirming the final scope. Selected Shopify projects: https://rclarkson.com/ https://jillmalek.com/ Portfolio: https://media-dg.com/ https://nystudio.online/"
+        }
+      ]
+    },
+    {
+      "id": "beh-rita-abou-abdallah",
+      "name": "Rita Abou Abdallah",
+      "platformUrl": "https://www.behance.net/inbox/69814417",
+      "status": "lost",
+      "createdAt": 1796194800000,
+      "notes": [
+        {
+          "ts": 1796209200000,
+          "text": "SETS — redesign strony korporacyjnej. Oferta ODRZUCONA; klient wybrał inny kierunek. Zapytanie usunięte."
+        }
+      ],
+      "messages": [
+        {
+          "id": "beh-rita-abou-abdallah-0",
+          "from": "client",
+          "ts": 1796194800000,
+          "text": "Usunięte zapytanie — Website Designer. Job Overview: We are seeking a creative and experienced Website Designer (UI/UX) to redesign our corporate website, delivering a modern, professional, user-friendly digital experience that reflects our brand identity and international presence. Key Responsibilities - Redesign the corporate website with a modern, clean, and professional visual identity. - Develop website layouts, wireframes, and high-fidelity UI designs. - Create intuitive navigation and an optimized user experience (UX). - Design responsive layouts for desktop, tablet, and mobile devices. - Ensure visual consistency across all website pages and components. - Design engaging sections for services, projects, industries, company information, careers, and news. - Incorporate UX/UI best practices, accessibility standards, and SEO-friendly design principles."
+        },
+        {
+          "id": "beh-rita-abou-abdallah-1",
+          "from": "me",
+          "ts": 1796202000000,
+          "text": "Propozycja zlecenia — Website Designer (SETS). Hi Rita, I would be interested in redesigning the SETS corporate website, creating a modern, professional digital experience that reflects your brand identity and international presence. I have over 15 years of experience in digital design and development, including corporate websites, enterprise platforms and projects for international brands such as Toshiba, Caterpillar and Gulf Air. My proposal includes: * UX analysis and information architecture * Creative direction and visual moodboards * Wireframes and high-fidelity UI designs * Up to 8 unique page templates * Responsive desktop, tablet and mobile layouts * Consistent design system and reusable components * Accessibility and SEO-friendly design principles * Interactive Figma prototype * Developer-ready design files…"
+        },
+        {
+          "id": "beh-rita-abou-abdallah-2",
+          "from": "client",
+          "ts": 1796209200000,
+          "text": "Thanks for taking the time to send your proposal. We've chosen to go in a different direction, but I really appreciate your effort and wish you the best with future projects."
+        }
+      ]
+    },
+    {
+      "id": "beh-lutsa-dorka-papp",
+      "name": "Lutsa Dorka Papp",
+      "platformUrl": "https://www.behance.net/inbox/69801533",
+      "status": "replied",
+      "createdAt": 1796122500000,
+      "notes": [
+        {
+          "ts": 1796122800000,
+          "text": "Her Society (hersocietyhair.com) — Shopify beauty store. Oferta wysłana ($1,000, 7–10 dni roboczych), status: oczekiwanie."
+        }
+      ],
+      "messages": [
+        {
+          "id": "beh-lutsa-dorka-papp-0",
+          "from": "client",
+          "ts": 1796122500000,
+          "text": "Zapytanie: Praca na zlecenie — Shopify Theme Design and Build for a Beauty Ecommerce Store, Her Society (https://hersocietyhair.com/). I'm looking for a Shopify designer to design and build a theme-based ecommerce store for a beauty brand. The work should cover both the store's visual design and Shopify implementation. MATERIAŁY DOSTARCZANE – Custom-designed Shopify storefront based on a selected theme – Built and configured Shopify ecommerce store ready for launch. BUDŻET US$ 500-1000."
+        },
+        {
+          "id": "beh-lutsa-dorka-papp-1",
+          "from": "me",
+          "ts": 1796122800000,
+          "text": "Propozycja zlecenia — Shopify Theme Design and Build. Hi Lutsa, I specialize in Shopify development and premium e-commerce design, with over 15 years of experience in digital design and development. I can deliver a visually refined, conversion-focused Shopify store tailored to Her Society's beauty brand. Project scope: - Custom storefront design based on a selected Shopify theme - Homepage, collection and product page customization - Responsive design across desktop and mobile - Shopify configuration and theme development - Performance optimization and pre-launch testing. Selected Shopify projects: https://rclarkson.com/ https://jillmalek.com/ More about my Shopify services: https://nystudio.online/ Proposed budget: $1,000 USD. Estimated delivery: 7-10 business days."
+        }
+      ]
+    },
+    {
+      "id": "beh-antonia-las-leonas",
+      "name": "Antonia Las Leonas",
+      "platformUrl": "https://www.behance.net/inbox/69791623",
+      "status": "replied",
+      "createdAt": 1796129700000,
+      "notes": [
+        {
+          "ts": 1796130000000,
+          "text": "Luksusowy brand + strona + brochure dla prywatnego obiektu holiday rental na Majorce. Quiet luxury. Odpisałem pytaniem: tylko design czy też implementacja — czekam."
+        }
+      ],
+      "messages": [
+        {
+          "id": "beh-antonia-las-leonas-0",
+          "from": "client",
+          "ts": 1796129700000,
+          "text": "Zapytanie: Praca na zlecenie — Website And Luxury Brochure Design And Execution For A Holiday Rental Property. We're looking for a creative designer, or a small studio, to build a cohesive luxury brand for our private holiday rental in Mallorca, Spain. The brand will run across a password-protected website and a printed guest brochure. We want the whole thing to feel like one considered collection, not separate pieces. \"Quiet Luxury\". It should feel timeless, relaxed and high-end, not flashy. MATERIAŁY DOSTARCZANE: Holiday rental website — password-protected and mobile-friendly, showcasing the property through imagery and information; visually matching the brochure."
+        },
+        {
+          "id": "beh-antonia-las-leonas-1",
+          "from": "me",
+          "ts": 1796130000000,
+          "text": "Hi, only design or implementation as well?"
+        }
+      ]
+    },
+    {
+      "id": "beh-israel-idowu",
+      "name": "Israel Idowu",
+      "platformUrl": "https://www.behance.net/inbox/69769265",
+      "status": "replied",
+      "createdAt": 1796042460000,
+      "notes": [
+        {
+          "ts": 1796042760000,
+          "text": "HVAC, strona 10 stron na Squarespace. Budżet klienta $700 (<1 tyg.). Moja oferta $1,000 — wysłana, oczekiwanie."
+        }
+      ],
+      "messages": [
+        {
+          "id": "beh-israel-idowu-0",
+          "from": "client",
+          "ts": 1796042460000,
+          "text": "I think you're a great match for a Freelance Job that I'm hiring for. Take a look and send me a proposal if you're available and interested. Zapytanie: 10-Page HVAC Website Design and Development on Squarespace. I need a Squarespace developer to design a 10-page HVAC website with a $700 budget, completed in under one week. All brand guidelines and website content are available for use in the build. MATERIAŁY DOSTARCZANE – Design and build a 10-page HVAC website on Squarespace – Apply the provided brand guidelines and website content throughout the site – Deliver a completed, publish-ready Squarespace website. BUDŻET US$ 500-1000."
+        },
+        {
+          "id": "beh-israel-idowu-1",
+          "from": "me",
+          "ts": 1796042760000,
+          "text": "Propozycja zlecenia — 10-Page HVAC Website Design and Development on Squarespace. Hi Israel, I can deliver your 10-page HVAC website within 5-6 business days, following your existing brand guidelines and provided content. The scope includes: - Design and development in Squarespace - Fully responsive layouts - Reusable design components - Contact forms and basic SEO configuration - One round of revisions - Publish-ready website. I'd be happy to review your brand guidelines and page structure before getting started. Best regards, Lucas. Cena za zlecenie: US$1,000."
+        }
+      ]
+    },
+    {
+      "id": "beh-alzar-advisory",
+      "name": "ALZAR Advisory",
+      "platformUrl": "https://www.behance.net/inbox/69747569",
+      "status": "replied",
+      "createdAt": 1795863300000,
+      "notes": [
+        {
+          "ts": 1795863600000,
+          "text": "Brand identity + corporate design + Webflow, budżet NON-NEGOTIABLE $6,000 za cały zakres. Mój kontr-propozal: $4,500 (bez website/Webflow), 4–5 tyg. Czekam na odpowiedź."
+        }
+      ],
+      "messages": [
+        {
+          "id": "beh-alzar-advisory-0",
+          "from": "client",
+          "ts": 1795863300000,
+          "text": "Zapytanie: Praca na zlecenie — Senior Brand & Digital Designer / Webflow Developer (FIXED FEE: $6000). Complete Brand Identity, Corporate Design & Website Development. FIXED PROJECT FEE: $6,000 USD. NON-NEGOTIABLE. This is a fixed-fee project with a defined scope of deliverables. The total budget is $6,000 USD for the complete engagement, including brand identity, corporate and editorial design, social media and video templates, website UX/UI and full Webflow development. Please apply only if you are comfortable delivering the entire scope independently within this budget. Proposals above this amount will not be considered."
+        },
+        {
+          "id": "beh-alzar-advisory-1",
+          "from": "me",
+          "ts": 1795863600000,
+          "text": "Hello, I've carefully reviewed your brief and would be interested in collaborating on the brand identity and corporate design workstreams. My proposal would be: - Complete visual identity system and approximately 50-page brand guidelines: $2,500 - Complete corporate and editorial design system, including all requested editable templates: $2,000. Total fixed fee: $4,500 USD. Estimated timeline: 4–5 weeks. I understand that you are looking for a single professional to deliver the entire project for $6,000. However, given the extensive scope and expected quality, I cannot reasonably commit to including website design and Webflow development within that budget. I apologise for proposing an alternative scope, but this is the most competitive offer I can reasonably provide without compromising the quality of the deliverables. If you are open to separating the creative and website workstreams, I…"
+        }
+      ]
+    },
+    {
+      "id": "beh-ak-n-aydogar",
+      "name": "Akın Aydoğar",
+      "platformUrl": "https://www.behance.net/inbox/69729847",
+      "status": "replied",
+      "createdAt": 1795776900000,
+      "notes": [
+        {
+          "ts": 1795777200000,
+          "text": "ANKEL (ankeltekstil.com) — budowa sieci niezależnych twórców; produce swimwear + brand development. Collab project-based. Wysłana prezentacja doświadczenia."
+        }
+      ],
+      "messages": [
+        {
+          "id": "beh-ak-n-aydogar-0",
+          "from": "client",
+          "ts": 1795776900000,
+          "text": "Zapytanie: Praca na zlecenie — Independent Creative Network for Emerging Fashion and Lifestyle Brands, ANKEL (https://ankeltekstil.com/). We're building a network of independent creative professionals. Ankel is a swimwear production and brand development partner helping emerging brands turn their ideas into real businesses. Beyond manufacturing, we support brands throughout their journey — from the initial concept and brand identity to e-commerce, content creation, marketing and launch. We're looking to connect with talented independent creatives and specialists who want to collaborate with us on projects and become part of our growing creative network. Looking for professionals in: E-commerce & Website Design/Development, Brand Identity & Branding, Art Direction…"
+        },
+        {
+          "id": "beh-ak-n-aydogar-1",
+          "from": "me",
+          "ts": 1795777200000,
+          "text": "Hi Akın, Your collaborative approach aligns well with how I work as an independent creative professional, combining design, technology and brand development. I have over 15 years of experience across: - Brand identity, visual systems and brand guidelines - Art direction and packaging design - UI/UX design and custom website development - Shopify e-commerce design and development - 3D visualization and motion design - Digital creative assets and campaign visuals. My approach combines strategic thinking, moodboard exploration, creative concept development and consistent brand execution across digital and physical touchpoints. I'm particularly interested in long-term, project-based collaborations where I can support emerging fashion and lifestyle brands from initial identity development through to their e-commerce launch. You can explore my selected work here: https://media-dg.com/"
+        }
+      ]
+    },
+    {
+      "id": "beh-r-c",
+      "name": "R C",
+      "platformUrl": "https://www.behance.net/inbox/69674113",
+      "status": "negotiating",
+      "createdAt": 1795086000000,
+      "notes": [
+        {
+          "ts": 1795604400000,
+          "text": "Branding package $900 (logo, tagline, guidelines, LinkedIn, business card). Kompromitacja tożsamości na Behance (Jan Kowalski/Andrew) — wyjaśnione. Wymiana umowy: płatność 450/450, timeline 5+7-8 dni roboczych. Czekam na odpowiedź klienta; wysłałem follow-up \"Do we will proceed?\"."
+        }
+      ],
+      "messages": [
+        {
+          "id": "beh-r-c-0",
+          "from": "client",
+          "ts": 1795086000000,
+          "text": "Also, I'm a bit confused what's your real name, here your name is Lukasz Drozdz but the access request I received was from Jan Kowalski and email ID uses the name Andrew. :)"
+        },
+        {
+          "id": "beh-r-c-1",
+          "from": "me",
+          "ts": 1795107600000,
+          "text": "sorry, Jan Kowalski is my second temporary google account I just mistake the accounts... i have few accounts from past and sometimes I choose wrong one, my apologize"
+        },
+        {
+          "id": "beh-r-c-2",
+          "from": "me",
+          "ts": 1795129200000,
+          "text": "question 1: what is \" (including IRS Form W-8BEN or W-8BEN-E). \" ?"
+        },
+        {
+          "id": "beh-r-c-3",
+          "from": "me",
+          "ts": 1795150800000,
+          "text": "my name you can approve under my TAX ID:"
+        },
+        {
+          "id": "beh-r-c-4",
+          "from": "client",
+          "ts": 1795172400000,
+          "text": "Okay. Why the email access is not from the account you provided earlier?"
+        },
+        {
+          "id": "beh-r-c-5",
+          "from": "client",
+          "ts": 1795194000000,
+          "text": "biuro@media-dg.com"
+        },
+        {
+          "id": "beh-r-c-6",
+          "from": "me",
+          "ts": 1795215600000,
+          "text": "it is, i logged via biuro@media-dg.com, I just see now that there is written \"Jan Kowalski\" this is some kind of placeholder in Poland like \"John Doe\", I can log in via contactmdg@yahoo.com there I have Łukasz Dróżdż."
+        },
+        {
+          "id": "beh-r-c-7",
+          "from": "me",
+          "ts": 1795237200000,
+          "text": "or just change name and lastname here"
+        },
+        {
+          "id": "beh-r-c-8",
+          "from": "me",
+          "ts": 1795258800000,
+          "text": "this is my mistake when I created second account in long time ago in past"
+        },
+        {
+          "id": "beh-r-c-9",
+          "from": "me",
+          "ts": 1795280400000,
+          "text": "btw. I changed the name under this google account to Łukasz Dróżdż now"
+        },
+        {
+          "id": "beh-r-c-10",
+          "from": "me",
+          "ts": 1795302000000,
+          "text": "if you are confuse I can send you photo of my Poland ID :) no problem at all"
+        },
+        {
+          "id": "beh-r-c-11",
+          "from": "me",
+          "ts": 1795323600000,
+          "text": "All fine?"
+        },
+        {
+          "id": "beh-r-c-12",
+          "from": "client",
+          "ts": 1795345200000,
+          "text": "Thanks! Our copyright policies are strict, sorry. Is that a dealbreaker?"
+        },
+        {
+          "id": "beh-r-c-13",
+          "from": "client",
+          "ts": 1795366800000,
+          "text": "My responses are slightly delayed at its past midnight here. If I am unable to respond when you respond here, I'll respond first thing in the morning. I'm up a few more minutes."
+        },
+        {
+          "id": "beh-r-c-14",
+          "from": "client",
+          "ts": 1795388400000,
+          "text": "as*. I am in the Pacific Time zone."
+        },
+        {
+          "id": "beh-r-c-15",
+          "from": "me",
+          "ts": 1795410000000,
+          "text": "No rush, tomorrow is fine. I'm happy to transfer the copyright in the approved final designs once the project is paid in full. I'd keep the unused concepts and drafts, and any third-party fonts would stay under their own licenses. Which part of that conflicts with your policy?"
+        },
+        {
+          "id": "beh-r-c-16",
+          "from": "client",
+          "ts": 1795431600000,
+          "text": "Did you ask me to change the agreement? If yes, please explicitly state the original line and the line you expect so I understand rightly?"
+        },
+        {
+          "id": "beh-r-c-17",
+          "from": "client",
+          "ts": 1795453200000,
+          "text": "I would respond to copyright term in the morning."
+        },
+        {
+          "id": "beh-r-c-18",
+          "from": "me",
+          "ts": 1795474800000,
+          "text": "yes, I'm asking for changes to the payment, timeline and ownership wording. Here's what I'd like to update. Payment, Exhibit A — Current: \"Upfront fee: $100\". Proposed: \"The total project fee is USD 900. USD 450 is due before work begins, and USD 450 is due once the full branding package is completed and approved.\" Timeline, Exhibit A — Current: \"Final delivery date: Within (preferred 5-7 days)… Days of the start date.\" Proposed: \"The first presentation will include two logo directions and a typographic treatment of the tagline provided by the Company, within five business days of kickoff. With prompt feedback, the final logo and tagline treatment are expected within seven to eight business days of kickoff, including up to two rounds of revisions. The brand guidelines, LinkedIn template and business card will follow within three to five business days of logo approval."
+        },
+        {
+          "id": "beh-r-c-19",
+          "from": "me",
+          "ts": 1795496400000,
+          "text": "I'd like to update a few points. For the timeline, I can present the two initial logo directions within five business days of kickoff. We'll then choose a direction and go through revisions. Once the logo is approved, I'll need another three to five business days for the brand guidelines, business card, LinkedIn template and final exports. I work Monday to Friday, and the delivery dates will depend on when I receive feedback and approvals. For the $900 branding project, my payment terms are 50% upfront ($450 before I start) and 50% once the full branding package is completed and approved ($450). Copyright in the original work will transfer after full payment and will cover only the approved final deliverables. Unused concepts and drafts stay with me. Third-party fonts remain subject to their own licenses."
+        },
+        {
+          "id": "beh-r-c-20",
+          "from": "me",
+          "ts": 1795518000000,
+          "text": "Sounds good. We can keep the branding and 3D animation as separate projects. I think it would be better to split each project into two milestones rather than four… Remember that I include unlimited refinements within the approved creative direction. Payment we can do by Revolut, Wise or Bank transfer, as is easier and better for You. Or you have other proposal ?"
+        },
+        {
+          "id": "beh-r-c-21",
+          "from": "me",
+          "ts": 1795539600000,
+          "text": "Hi, Just wanted to follow up on the milestone structure. Would splitting each project into two payments work for you, or is having four milestones particularly important on your side? I'm flexible, so we can find an arrangement that works for both of us. Also, when would you ideally like to get started? I can begin working as soon as we agree on the details."
+        },
+        {
+          "id": "beh-r-c-22",
+          "from": "client",
+          "ts": 1795561200000,
+          "text": "Thank you for sharing your proposal. I would like to move forward with this project. To begin with, I will pay you $600 USD. The remaining payment will be made according to the agreed milestones. I'm happy to move forward. Let's finalize the details and get started."
+        },
+        {
+          "id": "beh-r-c-23",
+          "from": "me",
+          "ts": 1795582800000,
+          "text": "about the payment, I'm happy to do the LinkedIn template and business card as a follow-up if that works better for you. The first phase would be $650 for the logo, tagline typography, palette and guidelines, and the follow-up would be $250. My payment split is 50% upfront and 50% on approval either way, so we can also keep it as one project if that's simpler."
+        },
+        {
+          "id": "beh-r-c-24",
+          "from": "me",
+          "ts": 1795604400000,
+          "text": "Hi! How are you? Do we will proceed ?"
+        }
+      ]
+    },
+    {
+      "id": "beh-milad-seyf",
+      "name": "Milad Seyf",
+      "platformUrl": "https://www.behance.net/inbox/69671299",
+      "status": "replied",
+      "createdAt": 1795517700000,
+      "notes": [
+        {
+          "ts": 1795518000000,
+          "text": "Branding + logo, znalazł portfolio. Zaproponowałem quick call + WhatsApp (+48 784 282 377). Czekam na termin."
+        }
+      ],
+      "messages": [
+        {
+          "id": "beh-milad-seyf-0",
+          "from": "client",
+          "ts": 1795517700000,
+          "text": "Hi there! I came across your portfolio and really liked your work. You have a great design style! I'm currently looking for a talented designer for a branding and logo project, and I think your style could be a great fit. Would you be available for a quick chat to discuss the project and see if we could work together? Looking forward to hearing from you! Best regards, Milad Seyf"
+        },
+        {
+          "id": "beh-milad-seyf-1",
+          "from": "me",
+          "ts": 1795518000000,
+          "text": "Hi Milad, Thanks for reaching out! I'm glad you liked my work. I'd be happy to jump on a quick call and hear more about the brand and what you have in mind for the project. If you already have a brief or a few references, feel free to send them over. What days and times work for you? My whatsapp: +48 784 282 377. Best, Łukasz"
+        }
+      ]
+    },
+    {
+      "id": "beh-anil-singh",
+      "name": "Anil Singh",
+      "platformUrl": "https://www.behance.net/inbox/69650521",
+      "status": "negotiating",
+      "createdAt": 1795352400000,
+      "notes": [
+        {
+          "ts": 1795539600000,
+          "text": "A36 Studios (Indie) — brand identity $1,200 (Titanium Black, Hollywood luxury) + 3D cinematic logo animation osobno. Klient zaakceptował podział na 2 milestone, zapłaci $600 upfront. Przenosimy komunikację na WhatsApp. Czekam na odpowiedzi dot. moodboardów (A36 vs A36 Studios, tagline, referencje)."
+        }
+      ],
+      "messages": [
+        {
+          "id": "beh-anil-singh-0",
+          "from": "client",
+          "ts": 1795352400000,
+          "text": "Hello Lukasz, I really like your branding work. I'm the Founder of A36 Studios, India. I'm looking for a premium brand identity, including logo design, brand guidelines, and 3D cinematic logo animation. Our preferred style is Titanium Black with a luxury Hollywood aesthetic. Would you be interested in working on this project? Please share your approach, estimated fee and timeline. Best regards, Anil Singh"
+        },
+        {
+          "id": "beh-anil-singh-1",
+          "from": "me",
+          "ts": 1795366800000,
+          "text": "Hi Anil, Thanks for reaching out! I appreciate your kind words about my work. I really like the Titanium Black direction. There's a lot of potential to create something distinctive and cinematic without falling into the typical luxury branding clichés. My process starts with moodboards and exploring creative directions, followed by logo development, brand guidelines, and finally the 3D animation to bring the identity to life. For a project like this, I'd estimate around $1,200 USD for the brand identity, with the animation priced separately depending on its complexity. The entire project could be completed within 2–3 weeks. I'm curious, is A36 Studios primarily focused on film production, or are you building something broader? I'd love to understand your vision before suggesting a creative direction. Also, do you have a budget range in mind?"
+        },
+        {
+          "id": "beh-anil-singh-2",
+          "from": "client",
+          "ts": 1795381200000,
+          "text": "Hello Lukasz, Thank you for your prompt response. A36 Studios will initially focus on developing original stories and producing feature films. In the future, we plan to expand into VFX, CGI and Virtual Production. Our long-term vision is to establish an internationally recognized creative production studio with a distinctive cinematic identity. Could you please share a detailed breakdown of the $1,200 package, including all deliverables, design revisions and editable source files? Additionally, please provide a separate quotation and estimated timeline for the 3D logo animation. Best regards, Anil Singh"
+        },
+        {
+          "id": "beh-anil-singh-3",
+          "from": "me",
+          "ts": 1795395600000,
+          "text": "Below is my proposed scope, pricing, and timeline. 1. BRAND IDENTITY PACKAGE | $1,200 USD — Creative Direction & Research: brand discovery and visual positioning, 2 distinct creative directions presented through moodboards, exploration of typography, materials, color palettes, and cinematic references, Titanium Black aesthetic with a premium, international studio feel. Logo Design: 2 original logo concepts, primary A36 Studios logo, alternative compositions, symbol/monogram, horizontal and vertical variations, light/dark/monochrome versions, versions optimized for digital and print. Brand Guidelines: logo construction, proportions, clear space, correct/incorrect usage, color palette (HEX, RGB, CMYK), typography and visual hierarchy, brand visual language, basic applications…"
+        },
+        {
+          "id": "beh-anil-singh-4",
+          "from": "me",
+          "ts": 1795410000000,
+          "text": "if you want we can arrange meeting via zoom call, google meet or whatsapp, as you prefer"
+        },
+        {
+          "id": "beh-anil-singh-5",
+          "from": "client",
+          "ts": 1795424400000,
+          "text": "Thank you for sharing your proposal. I would like to move forward with this project. To begin with, I will pay you $600 USD for the Brand Identity Package. The remaining payment will be made according to the agreed milestones. Regarding the 3D Cinematic Logo Animation, I envision the A36 symbol gradually emerging from darkness, with subtle light reflections across its Titanium Black metallic surface. Cinematic lighting and camera movements would then lead to a powerful and memorable logo reveal. However, this is just my initial vision. I would love to hear your creative perspective and recommendations on how we can make the 3D logo animation more impactful, premium and distinctive. We can begin the 3D Animation phase once the Brand Identity and Logo…"
+        },
+        {
+          "id": "beh-anil-singh-6",
+          "from": "me",
+          "ts": 1795438800000,
+          "text": "sure, maybe we can move our communication to whatsapp?"
+        },
+        {
+          "id": "beh-anil-singh-7",
+          "from": "client",
+          "ts": 1795453200000,
+          "text": "That works perfectly for me. I have no objection to splitting each project into two milestones. We can proceed with this arrangement. I'm happy to move forward. Let's finalize the details and get started with the moodboards."
+        },
+        {
+          "id": "beh-anil-singh-8",
+          "from": "me",
+          "ts": 1795467600000,
+          "text": "Hi Anil, Just wanted to follow up on the milestone structure. Would splitting each project into two payments work for you, or is having four milestones particularly important on your side? I'm flexible, so we can find an arrangement that works for both of us. Also, when would you ideally like to get started? I can begin working on the moodboards as soon as we agree on the details."
+        },
+        {
+          "id": "beh-anil-singh-9",
+          "from": "me",
+          "ts": 1795482000000,
+          "text": "Sounds good. We can keep the branding and 3D animation as separate projects. I think it would be better to split each project into two milestones rather than four. The reason is simple: creative work is difficult to evaluate halfway through. Remember that I include unlimited refinements within the approved creative direction. Payment we can do by Revolut, Wise or Bank transfer, as is easier and better for You."
+        },
+        {
+          "id": "beh-anil-singh-10",
+          "from": "me",
+          "ts": 1795496400000,
+          "text": "my whatsapp: +48784282377"
+        },
+        {
+          "id": "beh-anil-singh-11",
+          "from": "client",
+          "ts": 1795510800000,
+          "text": "Okay"
+        },
+        {
+          "id": "beh-anil-singh-12",
+          "from": "me",
+          "ts": 1795525200000,
+          "text": "https://wa.me/48784282377"
+        },
+        {
+          "id": "beh-anil-singh-13",
+          "from": "me",
+          "ts": 1795539600000,
+          "text": "I waiting on your message on whatsapp, by the way, before I put together the two moodboards, I'd love to clarify a few details. Do you see A36 as the main mark, with \"Studios\" playing a smaller role, or would you prefer A36 Studios to read as one name? Does the studio already have a tagline you'd like me to consider alongside the logo? For the moodboards, I'm thinking of exploring two directions. One would put a simple, iconic A36 mark at the centre, with restrained typography and subtle titanium details. The other would feel more dramatic on screen, with a sculptural mark, deeper shadows and stronger cinematic lighting. Would you like to see both, or does one already feel closer to your vision? If a particular studio intro, title sequence or logo comes to mind, I'd love to know what you like about it. Is there anything you'd like me to avoid?"
+        }
+      ]
+    }
+  ]
+}
