@@ -164,8 +164,11 @@ async function aiDraft(c, lang) {
   const log = c.messages.slice(-12).map((m) => (m.from === 'client' ? c.name + ':' : 'Ty:') + ' ' + m.text).join('\n');
   const system = SYSTEM_PROMPT.replace('{LANG}', lang === 'PL' ? 'Polish' : 'English');
   const userContent = 'Client status: ' + c.status + '\nConversation:\n' + log + '\n\nWrite the reply:';
-  const base = s.endpoint.replace(/\/$/, '');
-  const isAnthropic = /anthropic\.com/.test(base);
+  let base = (s.endpoint || '').trim().replace(/\/+$/, '').replace(/\/(messages|chat\/completions)$/, '');
+  const isAnthropic = /anthropic/i.test(base) || /^sk-ant-/.test(s.apiKey || '');
+  let model = (s.model || '').trim();
+  /* claude-sonnet-4-5 retire 30.11.2026 (Anthropic zwraca 404) — podmieniamy na aktywny 4-6 */
+  if (/^claude-sonnet-4-5/.test(model)) { model = 'claude-sonnet-4-6'; s.model = model; save(); }
 
   const res = isAnthropic
     ? await fetch(base + '/messages', {
@@ -176,13 +179,13 @@ async function aiDraft(c, lang) {
           'anthropic-version': '2023-06-01',
           'anthropic-dangerous-direct-browser-access': 'true',
         },
-        body: JSON.stringify({ model: s.model, max_tokens: 400, system, messages: [{ role: 'user', content: userContent }] }),
+        body: JSON.stringify({ model, max_tokens: 1000, system, messages: [{ role: 'user', content: userContent }] }),
       })
     : await fetch(base + '/chat/completions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.apiKey },
         body: JSON.stringify({
-          model: s.model,
+          model,
           temperature: 0.7,
           messages: [
             { role: 'system', content: system },
@@ -190,10 +193,17 @@ async function aiDraft(c, lang) {
           ],
         }),
       });
-  if (!res.ok) throw new Error('HTTP ' + res.status);
+  if (!res.ok) {
+    let msg = 'HTTP ' + res.status;
+    try {
+      const j = await res.json();
+      if (j && j.error && j.error.message) msg += ': ' + j.error.message;
+    } catch (_) { /* brak JSON-a w błędzie */ }
+    throw new Error(msg);
+  }
   const data = await res.json();
   const text = isAnthropic
-    ? data && data.content && data.content[0] && data.content[0].text
+    ? (data.content || []).filter((b) => b && b.type === 'text').map((b) => b.text).join('')
     : data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
   if (!text) throw new Error('pusta odpowiedź API');
   return text.trim();
@@ -511,7 +521,7 @@ function renderSettings() {
     '<div class="section-title">Drafty AI (opcjonalnie)</div>' +
     aiStatusBanner() +
     '<form class="card" id="f-settings">' +
-    '<p class="hint" style="margin-top:0">Bez klucza apka używa wbudowanych szablonów. Z kluczem drafty pisze model — działa z Anthropic (endpoint <b>https://api.anthropic.com/v1</b>, np. model <b>claude-sonnet-4-5</b>) i z dowolnym innym compatible z OpenAI.</p>' +
+    '<p class="hint" style="margin-top:0">Bez klucza apka używa wbudowanych szablonów. Z kluczem drafty pisze model — działa z Anthropic (endpoint <b>https://api.anthropic.com/v1</b>, np. model <b>claude-sonnet-4-6</b>) i z dowolnym innym compatible z OpenAI.</p>' +
     '<label class="field">API key<input name="apiKey" type="password" value="' + esc(s.apiKey) + '" placeholder="sk-…" autocomplete="off"></label>' +
     '<label class="field">Endpoint<input name="endpoint" value="' + esc(s.endpoint) + '"></label>' +
     '<label class="field">Model<input name="model" value="' + esc(s.model) + '"></label>' +
