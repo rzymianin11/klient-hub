@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="styles.css?v=9">
 <title>Klient Hub</title>
 </head>
 <body>
@@ -22,6 +22,7 @@
   <main id="view"></main>
   <nav id="nav">
     <button data-act="go" data-view="list" id="nav-list">💬<span>Rozmowy</span></button>
+    <button data-act="go" data-view="digest" id="nav-digest">📋<span>Dzisiaj</span><em id="digest-badge" hidden>0</em></button>
     <button data-act="go" data-view="drafts" id="nav-drafts">✅<span>Drafty</span><em id="badge" hidden>0</em></button>
     <button data-act="go" data-view="settings" id="nav-settings">⚙️<span>Ustawienia</span></button>
   </nav>
@@ -29,6 +30,6 @@
   <div id="modal" hidden></div>
 </div>
 <input id="import-file" type="file" accept="application/json" hidden>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

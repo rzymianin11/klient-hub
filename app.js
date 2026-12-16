@@ -58,6 +58,7 @@ function load() {
       s.settings = Object.assign({ apiKey: '', endpoint: 'https://api.openai.com/v1', model: 'gpt-4o-mini', draftLang: 'EN' }, s.settings);
       s.drafts = s.drafts || [];
       s.aiStatus = s.aiStatus || null;
+      s.lastDigestPing = s.lastDigestPing || null;
       return s;
     }
   } catch (e) { /* uszkodzone dane — startujemy od nowa */ }
@@ -77,6 +78,16 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 function fmtTime(ts) {
   const d = new Date(ts);
   return d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+}
+
+function fmtSince(ts) {
+  const min = Math.floor((Date.now() - ts) / 6e4);
+  if (min < 60) return min <= 1 ? '2 min temu' : min + ' min temu';
+  const h = Math.floor(min / 60);
+  if (h < 24) return h === 1 ? 'godzinę temu' : h + ' godz. temu';
+  const d = Math.floor(h / 24);
+  if (d === 1) return 'wczoraj';
+  return d + ' dni temu';
 }
 
 function initials(name) {
@@ -389,6 +400,13 @@ function renderNav() {
   const badge = $('#badge');
   badge.hidden = n === 0;
   badge.textContent = n;
+  const att = attention();
+  const attTotal = att.waiting.length + att.silence.length;
+  const dbadge = $('#digest-badge');
+  if (dbadge) {
+    dbadge.hidden = attTotal === 0;
+    dbadge.textContent = attTotal;
+  }
   document.querySelectorAll('#nav button').forEach((b) => {
     const v = b.dataset.view;
     const active = route.view === v || (route.view === 'client' && v === 'list');
@@ -423,6 +441,7 @@ function renderList() {
       '<div class="row spread"><span class="preview">' + esc(lm ? (lm.from === 'me' ? 'Ty: ' : '') + lm.text : 'brak wiadomości') + '</span></div>' +
       '<div class="row wrap" style="margin-top:6px;gap:6px">' +
       '<span class="chip ' + c.status + '">' + statusLabel(c.status) + '</span>' +
+      (lm && lm.from === 'client' ? '<span class="chip wait">⏳ czeka</span>' : '') +
       (pend ? '<span class="chip ai">' + pend + ' draft do approve</span>' : '') +
       '</div></div></div></div>'
     );
@@ -515,6 +534,80 @@ function renderDrafts() {
   return html;
 }
 
+/* ---------- digest dnia: kto czeka + kto milczy ---------- */
+
+const SILENCE_DAYS = 5; // tyle dni bez odpowiedzi klienta = przypomnienie o podbiciu
+
+function attention() {
+  const waiting = [];
+  const silence = [];
+  state.clients.forEach((c) => {
+    const lm = lastMessage(c);
+    if (!lm) return;
+    const pend = state.drafts.some((d) => d.clientId === c.id && d.status === 'pending');
+    if (lm.from === 'client') {
+      waiting.push({ c, lm, pend });
+    } else if (c.status !== 'lost' && c.status !== 'won') {
+      const days = Math.floor((Date.now() - lm.ts) / 864e5);
+      if (days >= SILENCE_DAYS) silence.push({ c, lm, days });
+    }
+  });
+  waiting.sort((a, b) => b.lm.ts - a.lm.ts);
+  silence.sort((a, b) => a.lm.ts - b.lm.ts);
+  return { waiting, silence };
+}
+
+function attentionCard(item, kind) {
+  const c = item.c;
+  return (
+    '<div class="card">' +
+    '<div class="row"><div class="avatar">' + esc(initials(c.name)) + '</div>' +
+    '<div class="grow">' +
+    '<div class="row spread"><span class="name">' + esc(c.name) + '</span><span class="time">' + fmtSince(item.lm.ts) + '</span></div>' +
+    '<div class="preview">' + esc((item.lm.from === 'me' ? 'Ty: ' : '') + item.lm.text) + '</div>' +
+    '<div class="row wrap" style="gap:6px;margin-top:6px">' +
+    '<span class="chip ' + c.status + '">' + statusLabel(c.status) + '</span>' +
+    (kind === 'waiting' && item.pend ? '<span class="chip ai">draft czeka</span>' : '') +
+    (kind === 'silence' ? '<span class="chip wait">🔕 ' + item.days + ' dni ciszy</span>' : '') +
+    '</div>' +
+    '<div class="row" style="gap:6px;margin-top:8px">' +
+    '<button class="btn-sm grow" data-act="open-client" data-id="' + c.id + '">💬 Otwórz</button>' +
+    '<button class="btn-primary btn-sm grow" data-act="gen-draft" data-id="' + c.id + '">✨ Draft</button>' +
+    '</div></div></div></div>'
+  );
+}
+
+function renderDigest() {
+  const a = attention();
+  const total = a.waiting.length + a.silence.length;
+  let html = '<div class="banner' + (total ? ' warn' : ' ok') + '">' + (total
+    ? '📋 <span class="grow"><b>' + total + ' spraw na dziś</b> — ' + a.waiting.length + ' czeka na Twoją odpowiedź, ' + a.silence.length + ' milczy od ' + SILENCE_DAYS + '+ dni.</span>'
+    : '✅ <span class="grow"><b>Wszystko ogarnięte</b> — nikt nie czeka, nikt nie milczy.</span>') + '</div>';
+  if (a.waiting.length) {
+    html += '<div class="section-title">⏳ Czekają na Ciebie (' + a.waiting.length + ')</div>';
+    html += a.waiting.map((i) => attentionCard(i, 'waiting')).join('');
+  }
+  if (a.silence.length) {
+    html += '<div class="section-title">🔕 Milczą od ' + SILENCE_DAYS + '+ dni (' + a.silence.length + ')</div>';
+    html += a.silence.map((i) => attentionCard(i, 'silence')).join('');
+  }
+  return html;
+}
+
+function digestPing() {
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+  if (state.lastDigestPing && Date.now() - state.lastDigestPing < 20 * 3600e3) return;
+  const a = attention();
+  if (!a.waiting.length && !a.silence.length) return;
+  const names = a.waiting.slice(0, 3).map((i) => i.c.name).join(', ');
+  const parts = [];
+  if (a.waiting.length) parts.push(a.waiting.length + ' czeka na odpowiedź' + (names ? ' (' + names + ')' : ''));
+  if (a.silence.length) parts.push(a.silence.length + ' milczy od ' + SILENCE_DAYS + '+ dni');
+  state.lastDigestPing = Date.now();
+  save();
+  sysNotify('Klient Hub — digest dnia', parts.join(' • ') + '. Otwórz zakładkę Dzisiaj.');
+}
+
 function renderSettings() {
   const s = state.settings;
   return (
@@ -591,6 +684,9 @@ function render() {
   } else if (route.view === 'drafts') {
     title.textContent = 'Drafty — approve';
     view.innerHTML = renderDrafts();
+  } else if (route.view === 'digest') {
+    title.textContent = 'Dzisiaj';
+    view.innerHTML = renderDigest();
   } else {
     title.textContent = 'Ustawienia';
     view.innerHTML = renderSettings();
@@ -782,6 +878,7 @@ render = function () {
 };
 
 render();
+digestPing(); /* raz dziennie ping o tym, kto czeka / milczy — gdy uprawnienia są włączone */
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

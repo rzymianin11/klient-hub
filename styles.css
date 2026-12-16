@@ -73,6 +73,7 @@ main { flex: 1; padding: 14px 16px 96px; }
 .chip.lost { background: var(--muted); }
 .chip.ai { background: var(--violet); }
 .chip.template { background: var(--muted); }
+.chip.wait { background: var(--red); }
 .chip.sent { background: var(--green); }
 .chip.rejected { background: var(--red); }
 
