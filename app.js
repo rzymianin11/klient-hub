@@ -392,7 +392,7 @@ function addClientModal() {
 
 /* ---------- widoki ---------- */
 
-let route = { view: 'list' };
+let route = { view: 'digest' }; /* ADHD: po otwarciu apki od razu briefing — Dzisiaj */
 let searchTerm = '';
 
 function renderNav() {
@@ -580,8 +580,9 @@ function attentionCard(item, kind) {
 function renderDigest() {
   const a = attention();
   const total = a.waiting.length + a.silence.length;
+  const spray = total === 1 ? '1 sprawa na dziś' : total + ' spraw na dziś';
   let html = '<div class="banner' + (total ? ' warn' : ' ok') + '">' + (total
-    ? '📋 <span class="grow"><b>' + total + ' spraw na dziś</b> — ' + a.waiting.length + ' czeka na Twoją odpowiedź, ' + a.silence.length + ' milczy od ' + SILENCE_DAYS + '+ dni.</span>'
+    ? '📋 <span class="grow"><b>' + spray + '</b> — ' + a.waiting.length + ' czeka na Twoją odpowiedź, ' + a.silence.length + ' milczy od ' + SILENCE_DAYS + '+ dni.</span>'
     : '✅ <span class="grow"><b>Wszystko ogarnięte</b> — nikt nie czeka, nikt nie milczy.</span>') + '</div>';
   if (a.waiting.length) {
     html += '<div class="section-title">⏳ Czekają na Ciebie (' + a.waiting.length + ')</div>';
