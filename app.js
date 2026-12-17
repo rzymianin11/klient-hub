@@ -735,8 +735,8 @@ function sysNotify(title, body) {
 
 /* ---------- J.A.R.V.I.S. ---------- */
 
-const VAPID_PUBLIC_KEY = 'BN2NbUd6KBHotjnx0jymKCGXUhHCAJsymymgEroPPsC9bbnTzTJokFSdzRVvtRx61xqmUCoqpWKLpqlbxY';
-const JARVIS_STATE_URL = 'https://raw.githubusercontent.com/rzymianin11/klient-hub/main/state/jarvis.json';
+const VAPID_PUBLIC_KEY = 'BFd8RVU2V9ePtK3fCEivpvNflTs5yD_GTkMEML_pF2IM94iheHesxoybg_m8uRutgWFLjFwJKV5Zd_VUMlcbUmM';
+const JARVIS_NTFY_TOPIC = 'jarvis-kg-7f3c91x';
 
 function urlBase64ToU8Array(str) {
   const pad = '='.repeat((4 - (str.length % 4)) % 4);
@@ -758,21 +758,41 @@ function jarvisHealthHtml() {
   if (h.broken) {
     return '<div class="banner bad">🔴 <b>Robot potrzebuje naprawy</b> (' + esc(h.brokenReason || 'nieznany powód') + ').<br>Napisz na czacie: <b>napraw cookie</b> — resztę przejmę.</div>';
   }
-  const when = h.lastGoodAt ? fmtTime(Date.parse(h.lastGoodAt) || Date.now()) : '—';
+  if (!h.lastGoodAt) return '<div class="banner warn">⏳ Robot jeszcze nie raportował — patroluje co ~15 min, daj mu chwilę.</div>';
+  const ageMs = Date.now() - (Date.parse(h.lastGoodAt) || 0);
+  const when = fmtTime(Date.parse(h.lastGoodAt) || Date.now());
+  if (ageMs > 30 * 60 * 1000) {
+    return '<div class="banner warn">🟡 <b>Robot cichy od: ' + when + '</b><br>Ostatni sprawny patrol był dawno — napisz na czacie: <b>sprawdź robota</b>.</div>';
+  }
   return '<div class="banner ok">🟢 <b>Robot patroluje.</b><br>Ostatni sprawny patrol: ' + when + ' · ' + h.threads + ' wątków w bazie.<br><button class="btn" data-act="jarvis-recheck">🔄 Odśwież status</button></div>';
 }
 
 function refreshJarvisHealth() {
-  fetch(JARVIS_STATE_URL + '?t=' + Date.now(), { cache: 'no-store' })
-    .then((r) => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
-    .then((j) => {
-      state.jarvisHealth = {
-        broken: !!j.broken,
-        brokenReason: j.brokenReason || '',
-        lastGoodAt: j.lastGoodAt || null,
-        threads: j.threads ? Object.keys(j.threads).length : 0,
-        checkedAt: Date.now(),
-      };
+  const url = 'https://ntfy.sh/' + JARVIS_NTFY_TOPIC + '/json?poll=1&t=' + Date.now();
+  fetch(url, { cache: 'no-store' })
+    .then((r) => { if (!r.ok) throw new Error('http ' + r.status); return r.text(); })
+    .then((txt) => {
+      let lastOk = null;
+      let lastAny = null;
+      for (const line of String(txt).split('\n')) {
+        if (!line.trim()) continue;
+        let m;
+        try { m = JSON.parse(line); } catch (e) { continue; }
+        if (!m || typeof m.message !== 'string' || !m.time) continue;
+        lastAny = m;
+        if (/^ok:/.test(m.message) && (!lastOk || m.time > lastOk.time)) lastOk = m;
+      }
+      const st = { checkedAt: Date.now() };
+      if (lastOk) {
+        st.lastGoodAt = new Date(lastOk.time * 1000).toISOString();
+        const mm = /^ok:\s*(\d+)\s*watkow/.exec(lastOk.message);
+        st.threads = mm ? Number(mm[1]) : 0;
+      }
+      if (lastAny && /^PROBLEM:/.test(lastAny.message) && (!lastOk || lastAny.time > lastOk.time)) {
+        st.broken = true;
+        st.brokenReason = String(lastAny.message).replace(/^PROBLEM:\s*/, '').split(' — ')[0].slice(0, 60);
+      }
+      state.jarvisHealth = st;
     })
     .catch(() => { state.jarvisHealth = { error: true, checkedAt: Date.now() }; })
     .then(() => {
@@ -788,7 +808,7 @@ function renderJarvis() {
   if (!j.pushOn) {
     pair =
       '<div class="card jb-card jb-anim"><h3>🔔 Pings na telefon</h3>' +
-      '<p class="hint">Robot działa 24/7 na GitHubie (za darmo) i co ~15 min sprawdza Twoją skrzynkę Behance. Gdy klient napisze — dostajesz ping: <b>„Imię +2 wiad.”</b> Treść wiadomości nigdy nie opuszcza telefonu — w pingach jest tylko imię i licznik.</p>' +
+      '<p class="hint">Robot działa 24/7 na Twoim VPS i co ~15 min sprawdza Twoją skrzynkę Behance. Gdy klient napisze — dostajesz ping: <b>„Imię +2 wiad.”</b> Treść wiadomości nigdy nie opuszcza telefonu — w pingach jest tylko imię i licznik.</p>' +
       (!jarvisIsStandalone() ? '<div class="banner warn">Na iPhonie push działa tylko z apką na ekranie home: <b>Udostępnij → Dodaj do ekranu Home</b>, potem otwórz apkę stamtąd. Wymagany iOS 16.4+.</div>' : '') +
       '<button class="btn btn-primary" data-act="jarvis-enable">Włącz pings i sparuj</button>' +
       '<p class="hint" style="margin-bottom:0">Po włączeniu kod skopiuje się sam — wklej go na czacie, a robot dokończy konfigurację.</p></div>';

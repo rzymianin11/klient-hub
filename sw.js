@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE = 'klient-hub-v12';
+const CACHE = 'klient-hub-v13';
 const ASSETS = [
   './',
   './index.html',
