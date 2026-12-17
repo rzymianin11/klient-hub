@@ -10,6 +10,7 @@
  *
  *   "odpisz <klient>"  -> scrape Behance (inbox SSR) -> draft AI/szablon -> centralna DB -> push
  *   "co tam"           -> liczniki wątków/neprzeczytanych (BEZ treści) -> wynik zadania
+ *   "co się dzieje na świecie" -> RSS Google News PL -> nagłówki (informacja publiczna) -> push + wynik zadania
  *   "wystaw fv"        -> slot: pytamy o system faktur (NIE zgadujemy)
  *   "pomoc"            -> lista komend
  *
@@ -62,6 +63,7 @@ const CFG = {
 };
 
 const INBOX_URL = 'https://www.behance.net/inbox';
+const NEWS_URL = 'https://news.google.com/rss?hl=pl&gl=PL&ceid=PL:pl'; /* publiczny RSS Google News PL — bez logowania */
 const MAX_ROUNDS = 4;
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36';
 
@@ -358,6 +360,12 @@ function parseCommand(rawText) {
   if (has(/\b(odpis\w*|odpowied\w*|draft\w*|napisz)\b/) || has(/odpisz/)) {
     return { cmd: 'reply', hint: extractHint(t, ['odpisz', 'odpiszs', 'odpiszcie', 'odpowiedz', 'napisz', 'draft', 'draftuj', 'wygeneruj']) };
   }
+  /* swiat/newsy — PRZED statusem ("co tam na swiecie" to swiat, nie status).
+     Wyjatki: "ile / ilosc wiadomosci" zostaja statusem (licznik, nie newsy). */
+  const wantsNews = has(/\b(swiat|swiecie|swiata|nowosci|newsy|naglowki)\b/)
+    || has(/co sie dzieje/)
+    || (has(/wiadomosci/) && !has(/\b(ile|ilosc)\b/));
+  if (wantsNews) return { cmd: 'news', hint: '' };
   /* status */
   if (has(/\b(co tam|co now|co slychac|status|podsumuj\w*|nieprzeczytan\w*|ile wiadomosci|ilosc wiadomosci)\b/) || has(/co tam/)) {
     return { cmd: 'status', hint: '' };
@@ -471,6 +479,41 @@ async function aiDraft(settings, clientLike, conversationLog, lang, deps) {
     : data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
   if (!text) throw new Error('pusta odpowiedź API');
   return text.trim();
+}
+
+/* ---------- newsy (publiczny RSS Google News PL — nagłówki = informacja publiczna) ---------- */
+
+/* dekodowanie encji RSS (tytuly czesto zakodowane) — minimalnie i bezpiecznie */
+function decodeEntities(s) {
+  return String(s)
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'").replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&'); /* &amp; na koncu — zeby "&amp;lt;" nie stalo sie "<lt;" */
+}
+
+/* parsowanie <item><title> z RSS (zero deps, jak reszta serwera) */
+function parseRssTitles(xml, max) {
+  const titles = [];
+  const re = /<item>([\s\S]*?)<\/item>/g;
+  let m;
+  while ((m = re.exec(xml)) !== null && titles.length < max) {
+    const tm = /<title>([\s\S]*?)<\/title>/.exec(m[1]);
+    if (!tm) continue;
+    const title = decodeEntities(tm[1].trim()).replace(/\s+/g, ' ');
+    if (title) titles.push(title);
+  }
+  return titles;
+}
+
+async function defaultNewsFetch() {
+  const r = await httpJson(NEWS_URL, {
+    headers: { 'User-Agent': UA, Accept: 'application/rss+xml, text/xml, application/xml, */*' },
+  }, 12000);
+  if (r.status !== 200) throw new Error('HTTP ' + r.status);
+  const titles = parseRssTitles(String(r.raw || ''), 8);
+  if (!titles.length) throw new Error('RSS: brak naglowkow');
+  return titles;
 }
 
 /* ---------- powiadomienia (imię + status, NIGDY treść) ---------- */
@@ -748,6 +791,28 @@ function runInvoice(job) {
   });
 }
 
+/* swiat: RSS -> naglowki -> push (top 5, tresc publiczna) + wynik zadania */
+async function runNews(job, deps) {
+  try {
+    const fetchNews = (deps && deps.newsFetch) || defaultNewsFetch;
+    const headlines = await fetchNews();
+    if (!Array.isArray(headlines) || !headlines.length) throw new Error('pusto');
+    const top = headlines.slice(0, 5);
+    const body = top.map((h, i) => (i + 1) + '. ' + h).join('\n');
+    const pushed = await sendPush({ title: 'Jarvis — świat', body: body, tag: 'jarvis-news' });
+    ntfy('swiat: ' + headlines.length + ' naglowkow, push=' + (pushed ? 'ok' : 'brak'));
+    finishJob(job, {
+      status: 'done',
+      result: { count: headlines.length, headlines: headlines, pushed: pushed > 0 },
+    });
+  } catch (e) {
+    finishJob(job, {
+      status: 'error',
+      error: 'Nie mogę pobrać newsów: ' + String((e && e.message) || e).slice(0, 120),
+    });
+  }
+}
+
 function runHelp(job) {
   finishJob(job, {
     status: 'done',
@@ -755,6 +820,7 @@ function runHelp(job) {
       commands: [
         'odpisz <nazwa klienta> — wygeneruję draft odpowiedzi (ty akceptujesz w aplikacji)',
         'co tam — liczniki wątków i nieprzeczytanych',
+        'co się dzieje na świecie / wiadomości — nagłówki ze świata (RSS Google News)',
         'wystaw fv — faktury (slot: czekam na informację o systemie)',
         'pomoc — ta lista',
       ],
@@ -769,6 +835,7 @@ async function executeJob(job, deps) {
   try {
     if (job.cmd === 'reply') await runReply(job, deps);
     else if (job.cmd === 'status') await runStatus(job, deps);
+    else if (job.cmd === 'news') await runNews(job, deps);
     else if (job.cmd === 'invoice') runInvoice(job);
     else if (job.cmd === 'help') runHelp(job);
     else finishJob(job, { status: 'error', error: 'Nie rozumiem polecenia. Powiedz "pomoc", żeby zobaczyć listę komend.' });
@@ -847,7 +914,7 @@ function createServer(opts) {
 
     try {
       if (req.method === 'GET' && p === '/ping') {
-        sendJson(res, 200, { ok: true, service: 'jarvis-voice', rev: 1 });
+        sendJson(res, 200, { ok: true, service: 'jarvis-voice', rev: 2 });
         return;
       }
 
@@ -925,6 +992,9 @@ module.exports = {
   buildDraftContext,
   templateDraft,
   extractHint,
+  parseRssTitles,
+  decodeEntities,
+  defaultNewsFetch,
   CFG,
   hubWriteDraft,
   hubGetState,

@@ -1338,6 +1338,10 @@ function voiceResultMessage(out) {
     const top = Array.isArray(r.top) && r.top.length ? ' Najświeższe: ' + r.top.slice(0, 3).map((x) => x.name + ' (' + x.unread + ')').join(', ') : '';
     return 'Wątki: ' + (r.threads || 0) + ', nieprzeczytane: ' + (r.unreadTotal || 0) + '.' + top;
   }
+  if (out.cmd === 'news' && Array.isArray(r.headlines)) {
+    if (!r.headlines.length) return 'Brak nagłówków — spróbuj za chwilę.';
+    return 'Świat:\n' + r.headlines.slice(0, 5).map((h, i) => (i + 1) + '. ' + h).join('\n');
+  }
   if (out.cmd === 'help' && Array.isArray(r.commands)) return r.commands.join(' • ');
   return 'Gotowe.';
 }
@@ -1393,7 +1397,7 @@ function startVoiceInput() {
 }
 
 function voicePromptFallback() {
-  const text = window.prompt('Co mam zrobić? (np. „odpisz Adamowi”, „co tam”, „wystaw fv”)');
+  const text = window.prompt('Co mam zrobić? (np. „odpisz Adamowi”, „co tam”, „co się dzieje na świecie”, „wystaw fv”)');
   if (text && text.trim()) submitVoiceCommand(text);
 }
 
