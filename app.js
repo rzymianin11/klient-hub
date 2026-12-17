@@ -3,6 +3,8 @@
 /* ---------- stan i persystencja ---------- */
 
 const LS_KEY = 'klientHub.v1';
+const TOKEN_KEY = 'klientHub.token';
+const API_URL = 'https://jarvis.media-dg.com/api/';
 const STATUSES = [
   ['new', 'Nowy'],
   ['replied', 'Odpowiedziany'],
@@ -51,26 +53,241 @@ function seed() {
   };
 }
 
-function load() {
+/* localStorage: format v13 (goły stan) lub v14 ( koperta {v:1, state, meta} ) — czytasz oba */
+function loadEnvelope() {
   try {
-    const s = JSON.parse(localStorage.getItem(LS_KEY));
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    const s = parsed && parsed.v === 1 && parsed.state ? parsed.state : parsed;
     if (s && Array.isArray(s.clients)) {
       s.settings = Object.assign({ apiKey: '', endpoint: 'https://api.openai.com/v1', model: 'gpt-4o-mini', draftLang: 'EN' }, s.settings);
       s.drafts = s.drafts || [];
+      s.clients.forEach((c) => { if (!Array.isArray(c.messages)) c.messages = []; });
       s.aiStatus = s.aiStatus || null;
       s.lastDigestPing = s.lastDigestPing || null;
       s.jarvis = s.jarvis || {};
       s.jarvisHealth = s.jarvisHealth || null;
-      return s;
+      const meta = parsed && parsed.v === 1 && parsed.meta ? parsed.meta : null;
+      const updatedAt = meta && typeof meta.updatedAt === 'number' ? meta.updatedAt : 0;
+      return { state: s, updatedAt };
     }
   } catch (e) { /* uszkodzone dane — startujemy od nowa */ }
-  return seed();
+  return null;
 }
 
-let state = load();
-function save() {
-  localStorage.setItem(LS_KEY, JSON.stringify(state));
+const _envelope = loadEnvelope();
+let state = _envelope ? _envelope.state : seed();
+const localMeta = { updatedAt: _envelope ? _envelope.updatedAt : 0 };
+
+function persistLocal() {
+  localStorage.setItem(LS_KEY, JSON.stringify({ v: 1, state: state, meta: { updatedAt: localMeta.updatedAt } }));
 }
+
+function save() {
+  localMeta.updatedAt = Date.now();
+  persistLocal();
+  schedulePush();
+}
+
+/* ---------- synchronizacja z serwerem (centralna baza na VPS) ---------- */
+/* Serwer = źródło prawdy, localStorage = cache offline.
+   Bez tokena albo gdy API niedostępne — apka działa w pełni lokalnie. */
+
+let syncToken = '';
+try { syncToken = (localStorage.getItem(TOKEN_KEY) || '').trim(); } catch (e) { /* tryb prywatny */ }
+let syncStatus = syncToken ? 'connecting' : 'off'; /* off | connecting | ok | error | unauthorized */
+let syncNote = '';
+let serverRev = 0;
+let pushTimer = null;
+let pushing = false;
+let pushAgain = false;
+
+function syncStatusHtml() {
+  if (syncStatus === 'off') return '<span class="hint">⚪ <b>Synchronizacja wyłączona</b> — dane trzymane są tylko na tym urządzeniu. Eksport/import zostaje jako kopia zapasowa.</span>';
+  if (syncStatus === 'connecting') return '<span class="hint">🟡 Łączę z centralną bazą…</span>';
+  if (syncStatus === 'ok') return '<span class="hint">🟢 <b>Synchronizacja włączona.</b> Każda zmiana zapisuje się w centralnej bazie i trafia na wszystkie urządzenia (telefon, komputer, robot).</span>';
+  if (syncStatus === 'unauthorized') return '<span class="hint">🔴 Serwer odrzucił token. Wklej poprawny token poniżej.</span>';
+  return '<span class="hint">🟠 <b>Tryb offline</b> — serwer jest niedostępny' + (syncNote ? ' (' + esc(syncNote) + ')' : '') + '. Dane zapisują się na tym urządzeniu i same polecą na serwer, gdy połączenie wróci.</span>';
+}
+
+function refreshSyncUi() {
+  const el = $('#sync-status');
+  if (el) el.innerHTML = syncStatusHtml();
+}
+
+function isPureSeed(s) {
+  return Array.isArray(s.clients) && s.clients.length === 1 && s.clients[0] && s.clients[0].id === 'demo-noura';
+}
+
+function serverHasData(out) {
+  return !!(out && out.data && Array.isArray(out.data.clients) &&
+    (out.data.clients.length > 0 || (out.data.drafts || []).length > 0));
+}
+
+function normalizeState(s) {
+  s.settings = Object.assign({ apiKey: '', endpoint: 'https://api.openai.com/v1', model: 'gpt-4o-mini', draftLang: 'EN' }, s.settings);
+  s.drafts = s.drafts || [];
+  (s.clients || []).forEach((c) => { if (!Array.isArray(c.messages)) c.messages = []; });
+  s.aiStatus = s.aiStatus || null;
+  s.lastDigestPing = s.lastDigestPing || null;
+  s.jarvis = s.jarvis || {};
+  s.jarvisHealth = s.jarvisHealth || null;
+  return s;
+}
+
+function adoptServer(out) {
+  serverRev = out.rev | 0;
+  if (out.data && Array.isArray(out.data.clients)) {
+    state = normalizeState(out.data);
+    localMeta.updatedAt = out.updatedAt ? (Date.parse(out.updatedAt) || 0) : 0;
+    persistLocal();
+  }
+  syncStatus = 'ok';
+  syncNote = '';
+}
+
+function apiFetch(path, opts) {
+  const o = opts || {};
+  const headers = Object.assign({ Accept: 'application/json' }, o.headers || {});
+  if (syncToken) headers.Authorization = 'Bearer ' + syncToken;
+  return fetch(API_URL + path, Object.assign({}, o, { headers: headers }));
+}
+
+function schedulePush() {
+  if (!syncToken || syncStatus === 'unauthorized') return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => { pushToServer(0).catch(() => {}); }, 1500);
+}
+
+async function pushToServer(depth) {
+  if (!syncToken || syncStatus === 'unauthorized') return;
+  if (pushing) { pushAgain = true; return; }
+  pushing = true;
+  try {
+    const res = await apiFetch('state', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rev: serverRev, data: state }),
+    });
+    if (res.status === 401) {
+      syncStatus = 'unauthorized';
+      toast('Serwer odrzucił token synchronizacji — otwórz Ustawienia i wklej poprawny.');
+    } else if (res.status === 409) {
+      if ((depth || 0) >= 2) { syncStatus = 'error'; syncNote = 'równoległe zmiany na serwerze'; }
+      else await resolveConflict((depth || 0) + 1);
+    } else if (!res.ok) {
+      throw new Error('HTTP ' + res.status);
+    } else {
+      const out = await res.json();
+      serverRev = out.rev | 0;
+      if (out.updatedAt) localMeta.updatedAt = Date.parse(out.updatedAt) || localMeta.updatedAt;
+      persistLocal();
+      syncStatus = 'ok';
+      syncNote = '';
+    }
+  } catch (e) {
+    syncStatus = 'error';
+    syncNote = 'brak połączenia z serwerem';
+  } finally {
+    pushing = false;
+    refreshSyncUi();
+    if (pushAgain && syncToken && syncStatus !== 'unauthorized') { pushAgain = false; schedulePush(); }
+  }
+}
+
+async function resolveConflict(depth) {
+  /* inna rewizja niż nasza — ktoś zapisał pomiędzy. Bryle nowsze przejmuje serwer,
+     nasze nowsze nadpisuje serwer (last-writer-wins). */
+  const res = await apiFetch('state');
+  if (res.status === 401) { syncStatus = 'unauthorized'; return; }
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const out = await res.json();
+  serverRev = out.rev | 0;
+  const serverTs = out.updatedAt ? (Date.parse(out.updatedAt) || 0) : 0;
+  if (serverHasData(out) && serverTs >= localMeta.updatedAt) {
+    adoptServer(out);
+    render();
+  } else {
+    await pushToServer(depth);
+  }
+}
+
+async function bootSync() {
+  if (!syncToken) { syncStatus = 'off'; return; }
+  syncStatus = 'connecting';
+  refreshSyncUi();
+  try {
+    const res = await apiFetch('state');
+    if (res.status === 401) {
+      syncStatus = 'unauthorized';
+      toast('Token synchronizacji odrzucony — otwórz Ustawienia i wklej poprawny.');
+      return;
+    }
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const out = await res.json();
+    serverRev = out.rev | 0;
+    const serverTs = out.updatedAt ? (Date.parse(out.updatedAt) || 0) : 0;
+    if (!serverHasData(out)) {
+      /* serwer pusty: mamy realne dane → jednorazowa migracja (push);
+         mamy tylko demo → czekamy, nic nie walamy na serwerze */
+      if (!isPureSeed(state)) await pushToServer(0);
+      else { syncStatus = 'ok'; syncNote = ''; }
+    } else if (serverTs >= localMeta.updatedAt) {
+      adoptServer(out); /* serwer nowszy — bierzemy go */
+    } else {
+      await pushToServer(0); /* nasze nowsze (np. praca offline) — wysyłamy */
+    }
+  } catch (e) {
+    syncStatus = 'error';
+    syncNote = 'brak połączenia z serwerem';
+  } finally {
+    refreshSyncUi();
+    render();
+  }
+}
+
+async function saveSyncToken(rawToken) {
+  const t = String(rawToken || '').trim();
+  if (!t) { toast('Wklej najpierw token'); return; }
+  syncToken = t;
+  try { localStorage.setItem(TOKEN_KEY, t); } catch (e) { /* noop */ }
+  syncStatus = 'connecting';
+  refreshSyncUi();
+  try {
+    const res = await apiFetch('state');
+    if (res.status === 401) {
+      syncToken = '';
+      try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* noop */ }
+      syncStatus = 'unauthorized';
+      refreshSyncUi();
+      toast('Serwer odrzucił ten token — sprawdź, czy skopiowałeś całość');
+      return;
+    }
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    toast('Token zapisany — włączam synchronizację');
+    await bootSync();
+  } catch (e) {
+    syncStatus = 'error';
+    syncNote = 'serwer niedostępny';
+    refreshSyncUi();
+  }
+  render();
+}
+
+function disableSync() {
+  syncToken = '';
+  try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* noop */ }
+  clearTimeout(pushTimer);
+  syncStatus = 'off';
+  syncNote = '';
+  toast('Synchronizacja wyłączona — dane zostają na tym urządzeniu');
+  render();
+}
+
+window.addEventListener('online', () => {
+  if (syncToken && syncStatus === 'error') bootSync();
+});
 
 /* ---------- pomocnicze ---------- */
 
@@ -627,6 +844,16 @@ function renderSettings() {
     '<button class="btn-primary btn-block">Zapisz ustawienia</button>' +
     '</form>' +
 
+    '<div class="section-title">Synchronizacja</div>' +
+    '<div class="card">' +
+    '<div id="sync-status" style="margin-bottom:10px">' + syncStatusHtml() + '</div>' +
+    ((!syncToken || syncStatus === 'unauthorized')
+      ? '<label class="field">Token synchronizacji<input id="sync-token" type="password" value="' + esc(syncToken) + '" placeholder="wklej token" autocomplete="off"></label>' +
+        '<button class="btn-primary btn-block" data-act="sync-save" style="margin-top:10px">' + (syncToken ? 'Zapisz nowy token' : 'Włącz synchronizację') + '</button>'
+      : '<button class="btn-block" data-act="sync-disable">Wyłącz synchronizację</button>') +
+    '<div class="hint" style="margin-top:10px;margin-bottom:0">Jedna baza na wszystkie urządzenia — telefon, komputer i robot widzą te same dane. Token masz prywatnie (żadnego wysyłania czatem — to hasło do bazy). Bez tokena apka działa normalnie, tylko lokalnie; eksport/import zostaje jako kopia zapasowa.</div>' +
+    '</div>' +
+
     '<div class="section-title">Powiadomienia</div>' +
     '<div class="card">' +
     (typeof Notification !== 'undefined' && Notification.permission === 'granted'
@@ -957,6 +1184,8 @@ document.addEventListener('click', async (e) => {
     render();
   }
   else if (act === 'test-ai') { testAI(el); }
+  else if (act === 'sync-save') { const inp = $('#sync-token'); await saveSyncToken(inp ? inp.value : ''); }
+  else if (act === 'sync-disable') { disableSync(); }
   else if (act === 'export') {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -1073,6 +1302,7 @@ render = function () {
 
 render();
 digestPing(); /* raz dziennie ping o tym, kto czeka / milczy — gdy uprawnienia są włączone */
+bootSync(); /* centralna baza: migracja jednorazowa / przejęcie nowszego stanu / tryb offline */
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

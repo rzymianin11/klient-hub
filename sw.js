@@ -1,11 +1,11 @@
 'use strict';
 
-const CACHE = 'klient-hub-v13';
+const CACHE = 'klient-hub-v14';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=11',
-  './app.js?v=11',
+  './styles.css?v=14',
+  './app.js?v=14',
   './import-behance-20.json',
   './manifest.webmanifest',
   './icons/icon-192.png',
@@ -26,7 +26,11 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET' || !req.url.startsWith(self.location.origin)) return;
+  if (req.method !== 'GET') return;
+  let u;
+  try { u = new URL(req.url); } catch (err) { return; }
+  if (u.origin !== self.location.origin) return;   // obcy origin (API, ntfy) — nietknięty
+  if (u.pathname.indexOf('/api/') === 0) return;  // centralna baza — nigdy nie cache'uj
   e.respondWith(
     caches.match(req).then((hit) => {
       if (hit) return hit;
