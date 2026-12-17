@@ -742,8 +742,8 @@ function runInvoice(job) {
   finishJob(job, {
     status: 'done',
     result: {
-      pendingSlot: 'invoice-system',
-      message: 'Faktury: jeszcze nie podpięte — nie będę zgadywał. Napisz na czacie, w jakim systemie wystawiasz faktury (np. fakturownia, inFakt, ifirma, wFirma), a podepnę tę integrację.',
+      pendingSlot: 'invoice-ksef',
+      message: 'Faktury KSeF: integrate jeszcze nie ma — nie będę zgadywał. Potrzebuję jednej decyzji: prosto przez API KSeF (token z profilu zaufanego) czy przez program, w którym wystawiasz (wFirma, inFakt, Fakturownia...). Napisz na czacie.',
     },
   });
 }
