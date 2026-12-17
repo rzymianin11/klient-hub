@@ -21,7 +21,7 @@ const https = require('https');
 const webpush = require('web-push');
 
 const INBOX_URL = 'https://www.behance.net/inbox';
-const STATE_PATH = path.join(__dirname, '..', '..', 'state', 'jarvis.json');
+const STATE_PATH = process.env.JARVIS_STATE_PATH || path.join(__dirname, '..', '..', 'state', 'jarvis.json');
 const MAX_ROUNDS = 4;
 const MAX_PINGS = 5;
 const MAX_STATE_THREADS = 400;
@@ -234,6 +234,19 @@ async function sendPings(pings) {
   }
 }
 
+/* Dopięcie kanałem ntfy.sh (telefon z aplikacją ntfy). Wysyła tylko liczniki — nigdy treści. */
+async function ntfy(text) {
+  if (process.env.JARVIS_NOTIFY !== 'ntfy' || !process.env.NTFY_TOPIC) return;
+  try {
+    const r = await fetch('https://ntfy.sh/' + process.env.NTFY_TOPIC, {
+      method: 'POST',
+      headers: { Title: 'JARVIS patrol', Tags: 'robot', Priority: '3' },
+      body: text,
+    });
+    log('ntfy notify: ' + r.status);
+  } catch (e) { log('ntfy notify failed: ' + e.message); }
+}
+
 /* ---------- main ---------- */
 
 const BROKEN_REASONS = new Set(['blocked', 'redirect-login', 'unauthorized', 'parse', 'challenge-unresolved']);
@@ -268,6 +281,7 @@ async function markBroken(state, reason, status) {
   if (!res.ok) {
     if (BROKEN_REASONS.has(res.reason)) {
       await markBroken(state, res.reason, res.status);
+      await ntfy('PROBLEM: ' + res.reason + ' — prawdopodobnie wygasly cookie, trzeba odswiezyc');
     } else {
       log('transient: ' + res.reason + ' — state bez zmian, retry za 15 min');
     }
@@ -300,6 +314,7 @@ async function markBroken(state, reason, status) {
     await sendPush({ title: 'Jarvis', body: 'Robot z powrotem online. Patrol wznowiony.', tag: 'jarvis-recovered' });
   }
   if (pings.length) await sendPings(pings);
+  await ntfy('ok: ' + threads.length + ' watkow, ' + pings.length + ' pingow' + (recovered ? ' [RECOVERED]' : ''));
 })().catch((e) => {
   /* Bezpieczeństwo: logujemy tylko message, nigdy cookie/endpointy */
   log('FATAL: ' + (e && e.message ? e.message : String(e)));
