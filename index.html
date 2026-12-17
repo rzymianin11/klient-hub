@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=14">
+<link rel="stylesheet" href="styles.css?v=15">
 <title>Klient Hub</title>
 </head>
 <body>
@@ -18,7 +18,9 @@
   <header id="topbar">
     <h1 id="app-title">Klient Hub</h1>
     <input id="search" type="search" placeholder="Szukaj klienta lub wiadomości…" autocomplete="off">
+    <button id="voiceBtn" aria-label="Polecenie głosowe" title="Polecenie głosowe">🎙️</button>
   </header>
+  <div id="voiceHint" class="hidden" aria-live="polite"></div>
   <main id="view"></main>
   <nav id="nav">
     <button data-act="go" data-view="list" id="nav-list">💬<span>Rozmowy</span></button>
@@ -31,6 +33,6 @@
   <div id="modal" hidden></div>
 </div>
 <input id="import-file" type="file" accept="application/json" hidden>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

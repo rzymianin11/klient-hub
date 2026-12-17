@@ -1270,6 +1270,155 @@ $('#import-file').addEventListener('change', async (e) => {
   }
 });
 
+/* ============================================================
+   GŁOS → ROZKAZ (v15): mowa → serwer → zadanie → draft w DB
+   ============================================================ */
+
+let voiceJobTimer = null;
+
+function voiceApiUrl() {
+  return API_URL + 'voice/';
+}
+
+async function submitVoiceCommand(text) {
+  text = String(text || '').trim();
+  if (!text) { toast('Powiedz coś, na przykład: „odpisz Adamowi”'); return; }
+  if (!syncToken) { toast('Najpierw wklej token synchronizacji (Ustawienia → Synchronizacja).'); return; }
+  toast('Wysłuchano: „' + text.slice(0, 60) + '”', 2500);
+  let res;
+  try {
+    res = await fetch(voiceApiUrl() + 'command', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + syncToken },
+      body: JSON.stringify({ text })
+    });
+  } catch (err) {
+    toast('Nie mogę połączyć z robotem. Sprawdź internet.', 6000);
+    return;
+  }
+  if (res.status === 401) { toast('Robot nie zna twojego tokenu. Ustawienia → Synchronizacja.', 6000); return; }
+  if (res.status === 429) { toast('Spokojnie, za dużo komend naraz. Spróbuj za chwilę.', 6000); return; }
+  if (!res.ok) { toast('Robot odpowiedział błędem (' + res.status + ').', 6000); return; }
+  const out = await res.json().catch(() => null);
+  if (!out || !out.jobId) { toast('Robot nie potwierdził komendy.', 6000); return; }
+  voicePoll(out.jobId);
+}
+
+function voicePoll(jobId, delayMs) {
+  if (voiceJobTimer) clearTimeout(voiceJobTimer);
+  voiceJobTimer = setTimeout(async () => {
+    voiceJobTimer = null;
+    let out;
+    try {
+      const res = await fetch(voiceApiUrl() + 'job?id=' + encodeURIComponent(jobId));
+      if (res.status === 401) { toast('Robot nie zna twojego tokenu.', 6000); return; }
+      out = await res.json();
+    } catch (err) {
+      toast('Utraciłem kontakt z robotem, sprawdzę później.', 6000);
+      return; /* jeśli serwer odrzuci polling, spróbujemy przy najbliższym otworzeniu apki */
+    }
+    if (!out || out.status === 'queued' || out.status === 'running') { voicePoll(jobId, 2500); return; }
+    if (out.status === 'done') {
+      toast(voiceResultMessage(out), 8000);
+      pullServerState();
+    } else {
+      toast('Robot: ' + (out.error || 'coś poszło nie tak'), 9000);
+    }
+  }, delayMs || 1500);
+}
+
+/* komunikat "done" = result zadania (serwer nie wysyła treści draftu — ta przychodzi synciem) */
+function voiceResultMessage(out) {
+  const r = (out && out.result) || {};
+  if (r.message) return r.message; /* np. slot faktury */
+  if (out.cmd === 'reply' && r.clientName) {
+    return 'Draft dla ' + String(r.clientName).split(' ')[0] + ' gotowy — zatwierdź w Draftach.' + (r.aiFallback ? ' (AI nie odpowiedziało — użyłem szablonu)' : '');
+  }
+  if (out.cmd === 'status') {
+    const top = Array.isArray(r.top) && r.top.length ? ' Najświeższe: ' + r.top.slice(0, 3).map((x) => x.name + ' (' + x.unread + ')').join(', ') : '';
+    return 'Wątki: ' + (r.threads || 0) + ', nieprzeczytane: ' + (r.unreadTotal || 0) + '.' + top;
+  }
+  if (out.cmd === 'help' && Array.isArray(r.commands)) return r.commands.join(' • ');
+  return 'Gotowe.';
+}
+
+async function pullServerState() {
+  /* po zadaniu głosowym: pobierz aktualny stan z serwera (drafty mogą już leżeć) */
+  try {
+    const res = await apiFetch('state');
+    if (res.ok) {
+      const out = await res.json();
+      if (out && out.data) { adoptServer(out); render(); }
+    }
+  } catch (err) { /* offline — ekran zostaje bez zmian; kolejne save() i tak odświeży stan */ }
+}
+
+/* --- mikrofon: webkitSpeechRecognition, jak nie ma — prompt tekstowy --- */
+
+function startVoiceInput() {
+  const SR = window.webkitSpeechRecognition || window.SpeechRecognition;
+  if (!SR) { voicePromptFallback(); return; }
+  try {
+    const rec = new SR();
+    rec.lang = 'pl-PL';
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    rec.continuous = false;
+    let finalText = '';
+    const btn = $('#voiceBtn');
+    rec.onstart = () => { if (btn) btn.classList.add('listening'); };
+    rec.onresult = (e) => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) finalText += t;
+        else interim += t;
+      }
+      const el = $('#voiceHint');
+      if (el) { el.textContent = (finalText + interim).trim(); el.classList.remove('hidden'); }
+    };
+    rec.onerror = () => { if (btn) btn.classList.remove('listening'); voicePromptFallback(); };
+    rec.onend = () => {
+      if (btn) btn.classList.remove('listening');
+      const el = $('#voiceHint');
+      if (el) { el.textContent = ''; el.classList.add('hidden'); }
+      const text = finalText.trim();
+      if (text) submitVoiceCommand(text);
+      else toast('Nic nie usłyszałem. Spróbuj jeszcze raz.', 4000);
+    };
+    rec.start();
+  } catch (err) {
+    voicePromptFallback();
+  }
+}
+
+function voicePromptFallback() {
+  const text = window.prompt('Co mam zrobić? (np. „odpisz Adamowi”, „co tam”, „wystaw fv”)');
+  if (text && text.trim()) submitVoiceCommand(text);
+}
+
+/* wiring przycisku + hook testowy */
+(function voiceWiring() {
+  const btn = $('#voiceBtn');
+  if (btn) btn.addEventListener('click', (e) => { e.preventDefault(); startVoiceInput(); });
+})();
+
+window.__hubTest = {
+  get state() { return state; },
+  set state(s) { state = s; },
+  get syncToken() { return syncToken; },
+  set syncToken(t) { syncToken = t; renderSettings && renderSettings(); },
+  get syncStatus() { return syncStatus; },
+  save,
+  render,
+  pushToServer,
+  resolveConflict,
+  adoptServer,
+  submitVoiceCommand,
+  $,
+  toast
+};
+
 $('#search').addEventListener('input', (e) => {
   searchTerm = e.target.value;
   if (route.view !== 'list') route = { view: 'list' };
